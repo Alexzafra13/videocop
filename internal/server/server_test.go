@@ -32,6 +32,11 @@ type testEnv struct {
 
 func newEnv(t *testing.T) *testEnv {
 	t.Helper()
+	return newEnvWith(t, true)
+}
+
+func newEnvWith(t *testing.T, withAdmin bool) *testEnv {
+	t.Helper()
 	dir := t.TempDir()
 	if err := transcode.PrepareDirs(dir); err != nil {
 		t.Fatal(err)
@@ -43,8 +48,13 @@ func newEnv(t *testing.T) *testEnv {
 	now := time.Now()
 	st.SetClock(func() time.Time { return now })
 	cfg := config.Config{
-		DataDir: dir, SiteName: "Test", CookieSecure: false, Location: time.UTC,
+		DataDir: dir, SiteName: "Test", CookieSecure: "auto", TrustProxy: "auto", Location: time.UTC,
 		MaxUploadSize: 10 << 20, FFmpegPreset: "veryfast", SessionTTL: 24 * time.Hour,
+	}
+	if withAdmin {
+		if _, err := st.CreateUser("admin", "admin-secreto-1", true, time.Time{}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	w := transcode.New(st, dir, cfg.FFmpegPreset, true, log)
@@ -54,9 +64,6 @@ func newEnv(t *testing.T) *testEnv {
 	}
 	hs := httptest.NewServer(s.Handler())
 	t.Cleanup(func() { hs.Close(); st.Close() })
-	if _, err := st.CreateUser("admin", "admin-secreto-1", true, time.Time{}); err != nil {
-		t.Fatal(err)
-	}
 	return &testEnv{t: t, srv: hs, st: st, worker: w, now: &now}
 }
 
@@ -408,3 +415,91 @@ func TestLoginRateLimit(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func TestFirstRunSetup(t *testing.T) {
+	e := newEnvWith(t, false)
+	c := e.client()
+	for _, p := range []string{"/", "/login", "/admin"} {
+		if res, _ := e.get(c, p); res.Header.Get("Location") != "/setup" {
+			t.Fatalf("%s sin administrador debería ir al asistente: %s", p, res.Header.Get("Location"))
+		}
+	}
+	res, body := e.get(c, "/setup")
+	if res.StatusCode != 200 || !strings.Contains(body, "Configuración inicial") {
+		t.Fatalf("asistente: %d", res.StatusCode)
+	}
+	// Contraseñas distintas.
+	res, _ = c.PostForm(e.srv.URL+"/setup", url.Values{"site": {"Mi web"}, "username": {"yo"}, "password": {"una-clave-larga"}, "password2": {"otra-clave-larga"}})
+	res.Body.Close()
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("contraseñas distintas deberían rechazarse: %d", res.StatusCode)
+	}
+	res, _ = c.PostForm(e.srv.URL+"/setup", url.Values{"site": {"Mi web"}, "username": {"jefa"}, "password": {"una-clave-larga"}, "password2": {"una-clave-larga"}})
+	res.Body.Close()
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/admin" {
+		t.Fatalf("asistente: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+	res, body = e.get(c, "/admin")
+	if res.StatusCode != 200 || !strings.Contains(body, "Mi web") {
+		t.Fatalf("tras el asistente debería entrar al panel con el nombre elegido: %d", res.StatusCode)
+	}
+	// Nadie más puede repetir el asistente.
+	other := e.client()
+	res, _ = other.PostForm(e.srv.URL+"/setup", url.Values{"site": {"X"}, "username": {"intruso"}, "password": {"una-clave-larga"}, "password2": {"una-clave-larga"}})
+	res.Body.Close()
+	if _, err := e.st.GetUserByUsername("intruso"); err == nil {
+		t.Fatal("el asistente no debe poder repetirse")
+	}
+	if res, _ := e.get(other, "/setup"); res.Header.Get("Location") != "/login" {
+		t.Fatal("el asistente ya completado debería llevar al login")
+	}
+}
+
+func TestSettings(t *testing.T) {
+	e := newEnv(t)
+	a := e.client()
+	e.login(a, "admin", "admin-secreto-1")
+	tok := e.csrf(a, "/admin/ajustes")
+	res, _ := a.PostForm(e.srv.URL+"/admin/ajustes", url.Values{"csrf": {tok}, "site": {"Estudio Privado"}, "contact": {"Escríbeme a @alguien"}})
+	res.Body.Close()
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("guardar ajustes: %d", res.StatusCode)
+	}
+	_, body := e.get(e.client(), "/login")
+	if !strings.Contains(body, "Estudio Privado") || !strings.Contains(body, "Escríbeme a @alguien") {
+		t.Fatal("el login debería mostrar el nombre y el mensaje de contacto")
+	}
+	if strings.Contains(body, `class="topbar"`) {
+		t.Fatal("el login no debe llevar barra superior")
+	}
+}
+
+func TestAutoHTTPSCookies(t *testing.T) {
+	e := newEnv(t)
+	post := func(proto string) *http.Cookie {
+		req, _ := http.NewRequest("POST", e.srv.URL+"/login", strings.NewReader("username=admin&password=admin-secreto-1"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if proto != "" {
+			req.Header.Set("X-Forwarded-Proto", proto)
+		}
+		res, err := e.client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		for _, c := range res.Cookies() {
+			if c.Name == cookieName {
+				return c
+			}
+		}
+		t.Fatal("no hay cookie de sesión")
+		return nil
+	}
+	if post("").Secure {
+		t.Fatal("por HTTP directo la cookie no debe ser Secure (si no, el login no funcionaría)")
+	}
+	// El servidor de pruebas escucha en 127.0.0.1: cuenta como proxy local de confianza.
+	if !post("https").Secure {
+		t.Fatal("detrás de un proxy HTTPS la cookie debe ser Secure")
+	}
+}

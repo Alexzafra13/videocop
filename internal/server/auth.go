@@ -50,22 +50,22 @@ func (s *Server) loadSession(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) setSessionCookie(w http.ResponseWriter, token string) {
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieName,
 		Value:    token,
 		Path:     "/",
 		MaxAge:   int(s.cfg.SessionTTL.Seconds()),
 		HttpOnly: true,
-		Secure:   s.cfg.CookieSecure,
+		Secure:   s.secureCookies(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func (s *Server) clearSessionCookie(w http.ResponseWriter) {
+func (s *Server) clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name: cookieName, Value: "", Path: "/", MaxAge: -1,
-		HttpOnly: true, Secure: s.cfg.CookieSecure, SameSite: http.SameSiteLaxMode,
+		HttpOnly: true, Secure: s.secureCookies(r), SameSite: http.SameSiteLaxMode,
 	})
 }
 
@@ -74,7 +74,7 @@ func (s *Server) requireUser(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		sess := sessionFrom(r)
 		if sess == nil {
-			s.clearSessionCookie(w)
+			s.clearSessionCookie(w, r)
 			if r.Context().Value(ctxStaleCookie) != nil {
 				redirect(w, r, "/login?cerrada=1")
 			} else {
@@ -84,7 +84,7 @@ func (s *Server) requireUser(h http.HandlerFunc) http.HandlerFunc {
 		}
 		if !sess.User.HasAccess(s.store.Now()) {
 			s.store.DeleteSession(sess.TokenHash)
-			s.clearSessionCookie(w)
+			s.clearSessionCookie(w, r)
 			redirect(w, r, "/login?caducada=1")
 			return
 		}
@@ -92,7 +92,7 @@ func (s *Server) requireUser(h http.HandlerFunc) http.HandlerFunc {
 		// SESSION_DAYS desde la última visita, no desde el inicio de sesión).
 		if r.Method == http.MethodGet {
 			if c, err := r.Cookie(cookieName); err == nil && time.Since(sess.LastSeen) > time.Hour {
-				s.setSessionCookie(w, c.Value)
+				s.setSessionCookie(w, r, c.Value)
 			}
 		}
 		if r.Method == http.MethodPost && !validCSRF(sess, r.PostFormValue("csrf")) {
@@ -158,7 +158,7 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	switch {
 	case q.Has("caducada"):
-		data["Notice"] = "Tu acceso ha caducado. Escríbeme para renovarlo."
+		data["Notice"] = "Tu acceso ha caducado."
 	case q.Has("cerrada"):
 		data["Notice"] = "Tu sesión se ha cerrado. Puede que hayas entrado desde otro dispositivo: solo se permite una sesión a la vez."
 	}
@@ -167,7 +167,9 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ip := s.clientIP(r)
-	if !s.limiter.allow(ip) {
+	userKey := "u:" + strings.ToLower(strings.TrimSpace(r.PostFormValue("username")))
+	// Límite por IP y, más alto, por usuario (por si alguien prueba desde muchas IP).
+	if !s.limiter.allow(ip) || !s.userLimiter.allow(userKey) {
 		s.render(w, r, "login.html", http.StatusTooManyRequests, map[string]any{
 			"Error": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
 		})
@@ -189,16 +191,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.limiter.fail(ip)
+		s.userLimiter.fail(userKey)
 		fail("Usuario o contraseña incorrectos.")
 		return
 	}
 	s.limiter.reset(ip)
+	s.userLimiter.reset(userKey)
 	if !u.IsAdmin && u.Disabled {
 		fail("Esta cuenta está desactivada.")
 		return
 	}
 	if !u.HasAccess(s.store.Now()) {
-		fail("Tu acceso caducó el " + s.fecha(u.ExpiresAt) + ". Escríbeme para renovarlo.")
+		fail("Tu acceso caducó el " + s.fecha(u.ExpiresAt) + ".")
 		return
 	}
 	// Los suscriptores solo pueden tener una sesión abierta; el administrador, varias.
@@ -207,7 +211,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.setSessionCookie(w, token)
+	s.setSessionCookie(w, r, token)
 	if u.IsAdmin {
 		redirect(w, r, "/admin")
 		return
@@ -217,7 +221,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	s.store.DeleteSession(sessionFrom(r).TokenHash)
-	s.clearSessionCookie(w)
+	s.clearSessionCookie(w, r)
 	redirect(w, r, "/login")
 }
 

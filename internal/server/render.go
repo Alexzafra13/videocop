@@ -54,7 +54,10 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 	if data == nil {
 		data = map[string]any{}
 	}
-	data["Site"] = s.cfg.SiteName
+	// Las pantallas de acceso van sin barra superior.
+	data["NoHeader"] = page == "login.html" || page == "setup.html"
+	data["Site"] = s.site()
+	data["Contact"] = s.contactNote()
 	if sess := sessionFrom(r); sess != nil {
 		data["User"] = sess.User
 		data["CSRF"] = sess.CSRF

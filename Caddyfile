@@ -1,9 +1,0 @@
-{$DOMAIN} {
-	# HTTPS automático con Let's Encrypt.
-	reverse_proxy app:8080
-	header -Server
-	log {
-		output stdout
-		format console
-	}
-}

@@ -1,11 +1,5 @@
 {{define "title"}}Editar vídeo · {{.Site}}{{end}}
-{{define "header"}}
-<header class="topbar">
-  <div class="wrap topbar-inner">
-    <a class="brand" href="/admin">{{.Site}} <span class="brand-sub">· Admin</span></a>
-  </div>
-</header>
-{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
 {{define "content"}}
 <main class="wrap page narrow-form">
   <a class="back" href="/admin#videos">

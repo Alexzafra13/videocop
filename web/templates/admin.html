@@ -1,23 +1,5 @@
 {{define "title"}}Administración · {{.Site}}{{end}}
 {{define "header"}}{{template "adminheader" .}}{{end}}
-{{define "adminheader"}}
-<header class="topbar">
-  <div class="wrap topbar-inner">
-    <div class="topbar-left">
-      <a class="brand" href="/admin">{{.Site}} <span class="brand-sub">· Admin</span></a>
-      <nav class="topnav" aria-label="Administración">
-        <a href="/admin#cuentas">Cuentas</a>
-        <a href="/admin#videos">Vídeos</a>
-        <a href="/">Ver web</a>
-      </nav>
-    </div>
-    <form method="post" action="/logout" class="inline">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <button type="submit" class="link">Salir</button>
-    </form>
-  </div>
-</header>
-{{end}}
 {{define "content"}}
 <main class="wrap page admin">
   {{with .Notice}}<p class="alert alert-ok" role="status">{{.}}</p>{{end}}

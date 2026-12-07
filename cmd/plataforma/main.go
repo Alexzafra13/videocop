@@ -23,6 +23,8 @@ import (
 )
 
 const usage = `Uso:
+  (sin configuración: abre http://IP-del-servidor:9098 y sigue el asistente)
+
   plataforma                     arranca el servidor
   plataforma reset-admin USUARIO crea el administrador USUARIO o le pone una contraseña nueva
   plataforma backup DESTINO      copia la base de datos a DESTINO (con el servidor en marcha)
@@ -175,7 +177,7 @@ func bootstrapAdmin(cfg config.Config, st *store.Store, log *slog.Logger) error 
 		return err
 	}
 	if cfg.AdminUser == "" || cfg.AdminPassword == "" {
-		log.Warn("no hay ningún administrador: define ADMIN_USER y ADMIN_PASSWORD o ejecuta «plataforma reset-admin USUARIO»")
+		log.Info("primer arranque: abre la web en el navegador para crear tu cuenta de administrador", "puerto", cfg.Addr)
 		return nil
 	}
 	if len(cfg.AdminPassword) < 10 || strings.EqualFold(cfg.AdminPassword, "cambia-esto") {

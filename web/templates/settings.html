@@ -1,0 +1,25 @@
+{{define "title"}}Ajustes · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "content"}}
+<main class="wrap page narrow-form">
+  <h1>Ajustes</h1>
+  <p class="muted settings-intro">Se aplican al momento, sin reiniciar nada.</p>
+
+  {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
+  {{if .Saved}}<p class="alert alert-ok" role="status">Ajustes guardados.</p>{{end}}
+
+  <form method="post" action="/admin/ajustes" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="field">
+      <label for="site">Nombre de la web</label>
+      <input id="site" name="site" type="text" required maxlength="60" value="{{.SiteValue}}">
+    </div>
+    <div class="field">
+      <label for="contact">Mensaje de contacto <span class="dim">(opcional)</span></label>
+      <textarea id="contact" name="contact" rows="2" maxlength="300" placeholder="Por ejemplo: Para renovar tu acceso, escríbeme por Telegram a @tuusuario.">{{.ContactValue}}</textarea>
+      <span class="hint">Aparece en la pantalla de inicio de sesión, también cuando a alguien se le ha caducado el acceso.</span>
+    </div>
+    <div><button type="submit" class="btn btn-primary">Guardar</button></div>
+  </form>
+</main>
+{{end}}

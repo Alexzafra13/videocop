@@ -13,8 +13,8 @@ RUN apk add --no-cache ffmpeg ca-certificates \
  && mkdir -p /data && chown app:app /data
 COPY --from=build /out/plataforma /usr/local/bin/plataforma
 USER app
-ENV DATA_DIR=/data ADDR=:8080
+ENV DATA_DIR=/data ADDR=:9098
 VOLUME /data
-EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+EXPOSE 9098
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:9098/healthz >/dev/null || exit 1
 ENTRYPOINT ["plataforma"]

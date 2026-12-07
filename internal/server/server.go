@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"plataforma/internal/config"
@@ -23,18 +25,29 @@ import (
 )
 
 type Server struct {
-	cfg       config.Config
-	store     *store.Store
-	worker    *transcode.Worker
-	log       *slog.Logger
-	pages     map[string]*template.Template
-	staticFS  fs.FS
-	staticVer string
-	limiter   *limiter
+	cfg         config.Config
+	store       *store.Store
+	worker      *transcode.Worker
+	log         *slog.Logger
+	pages       map[string]*template.Template
+	staticFS    fs.FS
+	staticVer   string
+	limiter     *limiter
+	userLimiter *limiter
+
+	// Ajustes editables desde el panel (se guardan en la base de datos).
+	siteName atomic.Value // string
+	contact  atomic.Value // string
+
+	// Asistente del primer arranque: activo mientras no exista ningún administrador.
+	needsSetup atomic.Bool
+	setupMu    sync.Mutex
 }
 
+const defaultSiteName = "Mi plataforma"
+
 func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logger) (*Server, error) {
-	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute)}
+	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute), userLimiter: newLimiter(30, 15*time.Minute)}
 	var err error
 	s.staticFS, err = fs.Sub(web.FS, "static")
 	if err != nil {
@@ -47,6 +60,17 @@ func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logg
 	if err := s.loadTemplates(); err != nil {
 		return nil, err
 	}
+	def := cfg.SiteName
+	if def == "" {
+		def = defaultSiteName
+	}
+	s.siteName.Store(st.GetSetting("site_name", def))
+	s.contact.Store(st.GetSetting("contact", ""))
+	n, err := st.CountAdmins()
+	if err != nil {
+		return nil, err
+	}
+	s.needsSetup.Store(n == 0)
 	return s, nil
 }
 
@@ -60,6 +84,10 @@ func (s *Server) Handler() http.Handler {
 		w.Write([]byte("User-agent: *\nDisallow: /\n"))
 	})
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.staticHandler()))
+
+	// Primer arranque
+	mux.HandleFunc("GET /setup", s.handleSetupPage)
+	mux.HandleFunc("POST /setup", s.handleSetup)
 
 	// Sesión
 	mux.HandleFunc("GET /login", s.handleLoginPage)
@@ -89,8 +117,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/videos/{id}/retry", s.requireAdmin(s.handleRetryVideo))
 	mux.HandleFunc("POST /admin/videos/{id}/delete", s.requireAdmin(s.handleDeleteVideo))
 	mux.HandleFunc("GET /admin/api/videos", s.requireAdmin(s.handleVideoStatus))
+	mux.HandleFunc("GET /admin/ajustes", s.requireAdmin(s.handleSettingsPage))
+	mux.HandleFunc("POST /admin/ajustes", s.requireAdmin(s.handleSettings))
 
-	return s.securityHeaders(s.checkOrigin(s.loadSession(mux)))
+	return s.securityHeaders(s.checkOrigin(s.setupGate(s.loadSession(mux))))
 }
 
 // RunCleanup borra sesiones caducadas periódicamente.
@@ -100,6 +130,7 @@ func (s *Server) RunCleanup(ctx context.Context) {
 	for {
 		s.store.CleanupSessions(s.cfg.SessionTTL)
 		s.limiter.cleanup()
+		s.userLimiter.cleanup()
 		select {
 		case <-ctx.Done():
 			return
@@ -123,9 +154,10 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Robots-Tag", "noindex, nofollow, noarchive")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		if s.cfg.CookieSecure {
+		if s.isHTTPS(r) {
+			// Solo tienen efecto por HTTPS (por HTTP el navegador las ignora con avisos).
+			h.Set("Cross-Origin-Opener-Policy", "same-origin")
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}
 		next.ServeHTTP(w, r)
@@ -196,13 +228,7 @@ func hashFS(f fs.FS) (string, error) {
 
 // ---------- utilidades ----------
 
-func (s *Server) clientIP(r *http.Request) string {
-	if s.cfg.TrustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			parts := strings.Split(xff, ",")
-			return strings.TrimSpace(parts[len(parts)-1])
-		}
-	}
+func remoteHost(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -210,13 +236,62 @@ func (s *Server) clientIP(r *http.Request) string {
 	return host
 }
 
+// fromProxy indica si la petición llega a través de un proxy de confianza. En modo
+// automático se confía en los que están en la misma máquina o en la red local
+// (Nginx, Caddy, Traefik, Docker...), nunca en una IP pública.
+func (s *Server) fromProxy(r *http.Request) bool {
+	switch s.cfg.TrustProxy {
+	case "true":
+		return true
+	case "false":
+		return false
+	}
+	ip := net.ParseIP(remoteHost(r))
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate())
+}
+
+// isHTTPS detecta si el visitante usa HTTPS, directamente o a través de un proxy.
+func (s *Server) isHTTPS(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	return s.fromProxy(r) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// secureCookies: por defecto, cookies «Secure» solo cuando la web se usa por HTTPS,
+// para que también funcione por HTTP en la red local (http://IP:9098).
+func (s *Server) secureCookies(r *http.Request) bool {
+	switch s.cfg.CookieSecure {
+	case "true":
+		return true
+	case "false":
+		return false
+	}
+	return s.isHTTPS(r)
+}
+
+func (s *Server) clientIP(r *http.Request) string {
+	if s.fromProxy(r) {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
+				return ip
+			}
+		}
+	}
+	return remoteHost(r)
+}
+
 func (s *Server) baseURL(r *http.Request) string {
 	scheme := "http"
-	if r.TLS != nil || s.cfg.CookieSecure {
+	if s.isHTTPS(r) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host
 }
+
+func (s *Server) site() string        { return s.siteName.Load().(string) }
+func (s *Server) contactNote() string { return s.contact.Load().(string) }
 
 func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
 	s.log.Error("error interno", "path", r.URL.Path, "err", err)

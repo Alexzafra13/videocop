@@ -1,0 +1,122 @@
+package server
+
+import (
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// setupGate envía todas las páginas al asistente mientras no exista ningún administrador.
+func (s *Server) setupGate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.needsSetup.Load() {
+			p := r.URL.Path
+			if p != "/setup" && p != "/healthz" && p != "/robots.txt" && !strings.HasPrefix(p, "/static/") {
+				if r.Method == http.MethodGet || r.Method == http.MethodHead {
+					redirect(w, r, "/setup")
+				} else {
+					http.Error(w, "Completa primero la configuración inicial en /setup", http.StatusServiceUnavailable)
+				}
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) handleSetupPage(w http.ResponseWriter, r *http.Request) {
+	if !s.needsSetup.Load() {
+		redirect(w, r, "/login")
+		return
+	}
+	s.render(w, r, "setup.html", http.StatusOK, map[string]any{"SiteValue": s.site(), "Username": "admin"})
+}
+
+func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
+	s.setupMu.Lock()
+	defer s.setupMu.Unlock()
+	if n, err := s.store.CountAdmins(); err != nil || n > 0 {
+		s.needsSetup.Store(false)
+		redirect(w, r, "/login")
+		return
+	}
+
+	site := strings.TrimSpace(r.PostFormValue("site"))
+	username := strings.TrimSpace(r.PostFormValue("username"))
+	password := r.PostFormValue("password")
+	confirm := r.PostFormValue("password2")
+
+	var problem string
+	switch {
+	case site == "" || utf8.RuneCountInString(site) > 60:
+		problem = "El nombre de la web debe tener entre 1 y 60 caracteres."
+	case !usernameRe.MatchString(username):
+		problem = "El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo."
+	case utf8.RuneCountInString(password) < 10:
+		problem = "La contraseña debe tener al menos 10 caracteres."
+	case password != confirm:
+		problem = "Las contraseñas no coinciden."
+	}
+	if problem != "" {
+		s.render(w, r, "setup.html", http.StatusBadRequest, map[string]any{
+			"Error": problem, "SiteValue": site, "Username": username,
+		})
+		return
+	}
+
+	u, err := s.store.CreateUser(username, password, true, time.Time{})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := s.store.SetSetting("site_name", site); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.siteName.Store(site)
+	s.needsSetup.Store(false)
+	s.log.Info("configuración inicial completada", "admin", username)
+
+	token, err := s.store.CreateSession(u.ID, s.clientIP(r), r.UserAgent(), false)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.setSessionCookie(w, r, token)
+	redirect(w, r, "/admin")
+}
+
+// ---------- ajustes ----------
+
+func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
+	s.render(w, r, "settings.html", http.StatusOK, map[string]any{
+		"SiteValue":    s.site(),
+		"ContactValue": s.contactNote(),
+		"Saved":        r.URL.Query().Has("ok"),
+	})
+}
+
+func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
+	site := strings.TrimSpace(r.PostFormValue("site"))
+	contact := strings.TrimSpace(r.PostFormValue("contact"))
+	if site == "" || utf8.RuneCountInString(site) > 60 || utf8.RuneCountInString(contact) > 300 {
+		s.render(w, r, "settings.html", http.StatusBadRequest, map[string]any{
+			"Error":        "El nombre es obligatorio (máx. 60 caracteres) y el mensaje de contacto admite hasta 300.",
+			"SiteValue":    site,
+			"ContactValue": contact,
+		})
+		return
+	}
+	if err := s.store.SetSetting("site_name", site); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := s.store.SetSetting("contact", contact); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.siteName.Store(site)
+	s.contact.Store(contact)
+	redirect(w, r, "/admin/ajustes?ok=1")
+}

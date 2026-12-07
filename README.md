@@ -1,8 +1,8 @@
-# Plataforma privada de vídeos
+# Videocop
 
 Web privada para un solo creador: subes tus vídeos, creas las cuentas de tus suscriptores a mano y les amplías el acceso cuando renuevan. Los vídeos se sirven cifrados y solo se reproducen dentro de la web.
 
-Es un único programa en Go (web, panel y conversión de vídeo) más Caddy para el HTTPS. Todo en Docker.
+Es un único programa en Go (web, panel y conversión de vídeo) en un solo contenedor de Docker. **Sin archivos de configuración:** se arranca y se configura desde el navegador.
 
 ## Qué incluye
 
@@ -17,6 +17,7 @@ Es un único programa en Go (web, panel y conversión de vídeo) más Caddy para
 - Desactivar, cerrar la sesión, generar una contraseña nueva o eliminar una cuenta.
 - Subir vídeos con barra de progreso. Se convierten solos y ves el porcentaje en vivo.
 - Editar el título y la descripción, reintentar una conversión fallida o eliminar vídeos.
+- Ajustes: nombre de la web y mensaje de contacto para renovar (por ejemplo, tu Telegram), que aparece en la pantalla de inicio de sesión.
 
 **Protección**
 - Vídeo en HLS cifrado con AES-128, con una clave distinta por vídeo, guardada en la base de datos y nunca en disco público.
@@ -29,33 +30,48 @@ Es un único programa en Go (web, panel y conversión de vídeo) más Caddy para
 
 Ninguna web puede impedir al 100 % que alguien **grabe la pantalla** o, con conocimientos técnicos, extraiga la clave desde su propio navegador mientras tiene la sesión abierta. Por eso existe la marca de agua: si un vídeo se filtra, sabes de qué cuenta salió y puedes desactivarla. En iPhone, la pantalla completa nativa de Safari no muestra la marca de agua (es una limitación de iOS); en el resto de casos se ve siempre.
 
-## Requisitos
-
-- Un servidor con **Docker** y **Docker Compose**.
-- Un **dominio** (o subdominio) apuntando a la IP del servidor.
-- Los puertos **80 y 443** abiertos hacia el servidor. Si está en casa, redirígelos en el router.
-- Espacio en disco: cada hora de vídeo en 1080p ocupa unos 4 GB entre las tres calidades, más el original si lo guardas.
-
 ## Instalación
 
+Solo necesitas un servidor con **Docker** y **Docker Compose**.
+
 ```bash
-git clone <URL-de-tu-repo> plataforma
-cd plataforma
-cp .env.example .env
-nano .env        # rellena DOMAIN, SITE_NAME, ADMIN_USER y ADMIN_PASSWORD
+git clone https://github.com/Alexzafra13/videocop.git
+cd videocop
 docker compose up -d --build
 ```
 
-Abre `https://tu-dominio` y entra con `ADMIN_USER` y `ADMIN_PASSWORD`. Irás directamente al panel. Después puedes borrar `ADMIN_PASSWORD` del `.env`: solo se usa la primera vez.
+Abre **`http://IP-de-tu-servidor:9098`** en el navegador. La primera vez aparece un asistente: eliges el nombre de la web y creas tu usuario y contraseña de administrador. Hazlo justo después de arrancar: hasta que lo completes, cualquiera que abra la web vería el asistente.
 
-Para ver los registros: `docker compose logs -f app`.
+Ya está. Desde el panel creas cuentas y subes vídeos.
 
-### Si ya tienes Nginx, Traefik u otro proxy
+Para ver los registros: `docker compose logs -f`.
 
-No uses el servicio `caddy`. Arranca solo la aplicación (`docker compose up -d --build app`), publica su puerto (por ejemplo `127.0.0.1:8080:8080`) y apunta tu proxy a él. Ten en cuenta:
-- Que el proxy **no limite el tamaño** de las subidas (en Nginx: `client_max_body_size 0;` y `proxy_request_buffering off;`).
-- Que pase la cabecera `Host` original y `X-Forwarded-For`.
-- Mantén `TRUST_PROXY=true` solo si la aplicación no es accesible directamente desde Internet.
+## Acceso desde Internet y HTTPS
+
+En tu red local funciona tal cual por `http://IP:9098`. Para que tus suscriptores entren desde fuera, **usa HTTPS**: sin él, las contraseñas viajan sin cifrar. La aplicación detecta sola si va detrás de un proxy con HTTPS y activa las cookies seguras; no hay que configurar nada en ella.
+
+Opciones, de más fácil a más manual:
+
+- **Cloudflare Tunnel**: no abre puertos en el router y oculta la IP de tu casa. Crea un túnel que apunte a `http://localhost:9098`.
+- **Nginx Proxy Manager, Caddy o Traefik**, si ya usas alguno: crea un proxy de tu dominio a `http://IP:9098`.
+- **Nginx a mano**:
+
+  ```nginx
+  server {
+      server_name videos.tudominio.com;
+      client_max_body_size 0;          # sin límite para subir vídeos grandes
+      proxy_request_buffering off;
+      location / {
+          proxy_pass http://127.0.0.1:9098;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+      }
+      # + tu certificado (certbot --nginx)
+  }
+  ```
+
+Con proxy, el proxy no debe limitar el tamaño de las subidas, y conviene que el puerto 9098 no quede abierto a Internet directamente (solo el 443 del proxy).
 
 ## Uso diario
 
@@ -67,38 +83,41 @@ No uses el servicio `caddy`. Arranca solo la aplicación (`docker compose up -d 
 | Echar a alguien | Panel → **Más** → **Desactivar cuenta** (cierra su sesión al momento) |
 | Alguien ha olvidado la contraseña | Panel → **Más** → **Nueva contraseña** |
 | Subir un vídeo | Panel → **Subir vídeo** |
+| Cambiar el nombre o el mensaje de contacto | Panel → **Ajustes** |
 
 Las cuentas que caducan en 7 días o menos aparecen marcadas para que les avises.
 
 ## Órdenes útiles
 
 ```bash
-# Recuperar el acceso de administrador (crea el usuario o le pone una contraseña nueva)
-docker compose exec app plataforma reset-admin admin
+# Has olvidado tu contraseña de administrador: genera una nueva
+docker compose exec videocop plataforma reset-admin TU_USUARIO
 
 # Copia de la base de datos (cuentas y claves de los vídeos) con el servidor en marcha
-docker compose exec app plataforma backup /data/copia.db
+docker compose exec videocop plataforma backup /data/copia.db
 ```
 
 ## Copias de seguridad
 
-Todo está en el volumen `datos` (`/data` dentro del contenedor):
+Todo está en el volumen de Docker `datos` (`/data` dentro del contenedor):
 
 ```
-/data/plataforma.db      cuentas, sesiones, vídeos y sus claves de cifrado
+/data/plataforma.db      cuentas, sesiones, ajustes, vídeos y sus claves de cifrado
 /data/videos/<id>/       vídeo convertido (HLS cifrado) y miniatura
-/data/originals/         archivos originales (si KEEP_ORIGINALS=true)
+/data/originals/         archivos originales
 ```
 
-**Importante:** sin `plataforma.db` los vídeos convertidos no se pueden descifrar. Copia siempre la base de datos junto con los vídeos. Una forma sencilla:
+**Importante:** sin `plataforma.db` los vídeos convertidos no se pueden descifrar. Copia siempre la base de datos junto con los vídeos:
 
 ```bash
-docker compose exec app plataforma backup /data/copia.db
-docker run --rm -v plataforma_datos:/data -v "$PWD":/backup alpine \
+docker compose exec videocop plataforma backup /data/copia.db
+docker run --rm -v videocop_datos:/data -v "$PWD":/backup alpine \
   tar czf /backup/copia-$(date +%F).tar.gz -C /data copia.db videos originals
 ```
 
-(El nombre del volumen puede variar: compruébalo con `docker volume ls`.)
+(El volumen se llama `<carpeta>_datos`; compruébalo con `docker volume ls`.)
+
+Espacio orientativo: cada hora de vídeo en 1080p ocupa unos 4 GB entre las tres calidades, más el original.
 
 ## Actualizar
 
@@ -107,21 +126,23 @@ git pull
 docker compose up -d --build
 ```
 
-Los datos se conservan en el volumen. Si se estaba convirtiendo un vídeo, la conversión se reanuda al arrancar.
+Los datos se conservan. Si se estaba convirtiendo un vídeo, la conversión se reanuda al arrancar.
 
-## Configuración (`.env`)
+## Opciones avanzadas (no hacen falta)
+
+Todo funciona sin configurar nada. Si quieres cambiar algo, añade estas variables en `environment:` dentro de `docker-compose.yml`:
 
 | Variable | Por defecto | Para qué |
 |---|---|---|
-| `DOMAIN` | — | Dominio de la web (lo usa Caddy para el HTTPS) |
-| `SITE_NAME` | `Mi plataforma` | Nombre que aparece en la web |
-| `ADMIN_USER` / `ADMIN_PASSWORD` | — | Administrador inicial (solo la primera vez; mínimo 10 caracteres) |
 | `TZ` | `Europe/Madrid` | Zona horaria de las fechas |
 | `MAX_UPLOAD_GB` | `20` | Tamaño máximo de cada vídeo subido |
 | `KEEP_ORIGINALS` | `true` | Guardar el archivo original tras convertirlo |
 | `FFMPEG_PRESET` | `veryfast` | Velocidad de conversión (`medium` o `slow` = archivos más pequeños, más lento) |
 | `SESSION_DAYS` | `30` | Días de inactividad tras los que se cierra una sesión |
-| `COOKIE_SECURE` | `true` | Ponlo a `false` solo para probar en local sin HTTPS |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | — | Crear el administrador sin el asistente (instalaciones automatizadas) |
+| `COOKIE_SECURE` / `TRUST_PROXY` | automático | Forzar `true`/`false` si la detección automática de HTTPS o del proxy no encaja con tu montaje |
+
+Para cambiar el puerto, edita `ports:` en `docker-compose.yml` (por ejemplo `"8000:9098"`).
 
 ## Calidades
 
@@ -133,8 +154,8 @@ Necesitas Go 1.24+ y FFmpeg.
 
 ```bash
 go test ./...      # incluye una conversión real con FFmpeg
-DATA_DIR=./data COOKIE_SECURE=false ADMIN_USER=admin ADMIN_PASSWORD=una-clave-larga go run ./cmd/plataforma
-# → http://localhost:8080
+DATA_DIR=./data go run ./cmd/plataforma
+# → http://localhost:9098
 ```
 
 Estructura:

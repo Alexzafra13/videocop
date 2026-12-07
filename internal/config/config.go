@@ -10,11 +10,11 @@ import (
 )
 
 type Config struct {
-	Addr          string         // dirección de escucha, p. ej. ":8080"
+	Addr          string         // dirección de escucha, p. ej. ":9098"
 	DataDir       string         // carpeta con la base de datos y los vídeos
-	SiteName      string         // nombre que aparece en la web
-	CookieSecure  bool           // cookies solo por HTTPS (desactivar solo en local)
-	TrustProxy    bool           // usar X-Forwarded-For (cuando hay Caddy delante)
+	SiteName      string         // nombre inicial de la web (luego se cambia en Ajustes)
+	CookieSecure  string         // "auto" (según HTTP/HTTPS), "true" o "false"
+	TrustProxy    string         // "auto" (proxies en red local), "true" o "false"
 	Location      *time.Location // zona horaria para mostrar fechas
 	MaxUploadSize int64          // bytes
 	KeepOriginals bool           // guardar el archivo original tras convertirlo
@@ -26,11 +26,11 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{
-		Addr:          env("ADDR", ":8080"),
+		Addr:          env("ADDR", ":9098"),
 		DataDir:       env("DATA_DIR", "./data"),
-		SiteName:      env("SITE_NAME", "Mi plataforma"),
-		CookieSecure:  envBool("COOKIE_SECURE", true),
-		TrustProxy:    envBool("TRUST_PROXY", false),
+		SiteName:      strings.TrimSpace(os.Getenv("SITE_NAME")),
+		CookieSecure:  envMode("COOKIE_SECURE"),
+		TrustProxy:    envMode("TRUST_PROXY"),
 		KeepOriginals: envBool("KEEP_ORIGINALS", true),
 		FFmpegPreset:  env("FFMPEG_PRESET", "veryfast"),
 		AdminUser:     strings.TrimSpace(os.Getenv("ADMIN_USER")),
@@ -69,6 +69,20 @@ func env(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// envMode devuelve "true", "false" o "auto" (si no está definida o no se reconoce).
+func envMode(key string) string {
+	if os.Getenv(key) == "" {
+		return "auto"
+	}
+	if envBool(key, false) {
+		return "true"
+	}
+	if !envBool(key, true) {
+		return "false"
+	}
+	return "auto"
 }
 
 func envBool(key string, def bool) bool {

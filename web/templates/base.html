@@ -10,7 +10,7 @@
 {{block "head" .}}{{end}}
 </head>
 <body>
-{{block "header" .}}
+{{if not .NoHeader}}{{block "header" .}}
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/">{{.Site}}</a>
@@ -26,10 +26,29 @@
     {{end}}
   </div>
 </header>
-{{end}}
+{{end}}{{end}}
 {{block "content" .}}{{end}}
 <script src="{{static "app.js"}}"></script>
 {{block "scripts" .}}{{end}}
 </body>
 </html>
+{{end}}
+{{define "adminheader"}}
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="/admin">{{.Site}} <span class="brand-sub">· Admin</span></a>
+      <nav class="topnav" aria-label="Administración">
+        <a href="/admin#cuentas">Cuentas</a>
+        <a href="/admin#videos">Vídeos</a>
+        <a href="/admin/ajustes">Ajustes</a>
+        <a href="/">Ver web</a>
+      </nav>
+    </div>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="link">Salir</button>
+    </form>
+  </div>
+</header>
 {{end}}

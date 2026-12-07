@@ -1,5 +1,4 @@
 {{define "title"}}Iniciar sesión · {{.Site}}{{end}}
-{{define "header"}}{{end}}
 {{define "content"}}
 <main class="auth">
   <div class="auth-box">
@@ -22,7 +21,7 @@
       <button type="submit" class="btn btn-primary btn-block">Entrar</button>
     </form>
 
-    <p class="auth-foot">Si tu acceso ha caducado, escríbeme para renovarlo.</p>
+    <p class="auth-foot">{{if .Contact}}{{.Contact}}{{else}}Si tu acceso ha caducado, escríbeme para renovarlo.{{end}}</p>
   </div>
 </main>
 {{end}}

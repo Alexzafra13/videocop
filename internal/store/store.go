@@ -80,10 +80,28 @@ CREATE TABLE IF NOT EXISTS videos (
 	created_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS videos_created ON videos(created_at);
+CREATE TABLE IF NOT EXISTS settings (
+	key   TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+);
 `
 
 func (s *Store) migrate() error {
 	_, err := s.db.Exec(schema)
+	return err
+}
+
+// GetSetting devuelve un ajuste o def si no existe.
+func (s *Store) GetSetting(key, def string) string {
+	var v string
+	if err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, key).Scan(&v); err != nil {
+		return def
+	}
+	return v
+}
+
+func (s *Store) SetSetting(key, value string) error {
+	_, err := s.db.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
 	return err
 }
 
