@@ -1,0 +1,35 @@
+{{define "base"}}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<title>{{block "title" .}}{{.Site}}{{end}}</title>
+<link rel="stylesheet" href="{{static "app.css"}}">
+{{block "head" .}}{{end}}
+</head>
+<body>
+{{block "header" .}}
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">{{.Site}}</a>
+    {{with .User}}
+    <div class="topbar-meta">
+      {{if .IsAdmin}}<a href="/admin">Administración</a>{{else}}<span>Acceso hasta el {{fecha .ExpiresAt}}</span>{{end}}
+      <span>{{.Username}}</span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button type="submit" class="link">Salir</button>
+      </form>
+    </div>
+    {{end}}
+  </div>
+</header>
+{{end}}
+{{block "content" .}}{{end}}
+<script src="{{static "app.js"}}"></script>
+{{block "scripts" .}}{{end}}
+</body>
+</html>
+{{end}}

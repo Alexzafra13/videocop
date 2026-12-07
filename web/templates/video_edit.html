@@ -1,0 +1,33 @@
+{{define "title"}}Editar vídeo · {{.Site}}{{end}}
+{{define "header"}}
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/admin">{{.Site}} <span class="brand-sub">· Admin</span></a>
+  </div>
+</header>
+{{end}}
+{{define "content"}}
+<main class="wrap page narrow-form">
+  <a class="back" href="/admin#videos">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    Volver al panel
+  </a>
+  <h1>Editar vídeo</h1>
+  <form method="post" action="/admin/videos/{{.Video.ID}}" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="field">
+      <label for="t">Título</label>
+      <input id="t" name="title" type="text" required maxlength="200" value="{{.Video.Title}}">
+    </div>
+    <div class="field">
+      <label for="d">Descripción <span class="dim">(opcional)</span></label>
+      <textarea id="d" name="description" rows="5" maxlength="5000">{{.Video.Description}}</textarea>
+    </div>
+    <p class="hint">Archivo original: {{.Video.SourceName}} · Subido el {{fechaHora .Video.CreatedAt}}</p>
+    <div class="row">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      {{if .Video.Ready}}<a class="btn" href="/v/{{.Video.ID}}">Ver vídeo</a>{{end}}
+    </div>
+  </form>
+</main>
+{{end}}

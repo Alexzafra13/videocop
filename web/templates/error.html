@@ -1,0 +1,11 @@
+{{define "title"}}Aviso · {{.Site}}{{end}}
+{{define "content"}}
+<main class="wrap page narrow-form">
+  <h1>{{if eq .Status 404}}No encontrado{{else if eq .Status 400}}Revisa los datos{{else}}Aviso{{end}}</h1>
+  <p class="muted">{{.Message}}</p>
+  <div class="row">
+    <a class="btn" href="/" data-back>Volver</a>
+    <a class="btn btn-ghost" href="/">Inicio</a>
+  </div>
+</main>
+{{end}}

@@ -1,0 +1,59 @@
+{{define "title"}}{{.Video.Title}} · {{.Site}}{{end}}
+{{define "header"}}
+<header class="topbar">
+  <div class="wrap wrap-narrow topbar-inner">
+    <a class="back" href="/">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      Vídeos
+    </a>
+    <span class="brand">{{.Site}}</span>
+  </div>
+</header>
+{{end}}
+{{define "content"}}
+<main class="wrap wrap-narrow page">
+  <div class="player" id="player" tabindex="-1"
+       data-src="/media/{{.Video.ID}}/master.m3u8"
+       data-wm="{{.User.Username}} · {{.SessionCode}}">
+    <video id="video" playsinline preload="none" poster="/thumb/{{.Video.ID}}" disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback"></video>
+    <div class="wm" aria-hidden="true"></div>
+    <button type="button" class="big-play" aria-label="Reproducir">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="player-error" role="alert" hidden></p>
+    <div class="controls">
+      <input type="range" class="seek" min="0" max="1000" value="0" step="1" aria-label="Posición">
+      <div class="controls-row">
+        <div class="controls-group">
+          <button type="button" class="ctl ctl-play" aria-label="Reproducir">
+            <svg class="i-play" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="i-pause" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+          </button>
+          <button type="button" class="ctl ctl-mute" aria-label="Silenciar">
+            <svg class="i-vol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>
+            <svg class="i-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>
+          </button>
+          <input type="range" class="volume" min="0" max="1" step="0.05" value="1" aria-label="Volumen">
+          <span class="time"><span class="t-cur">0:00</span> / <span class="t-dur">{{duracion .Video.Duration}}</span></span>
+        </div>
+        <div class="controls-group">
+          <label class="visually-hidden" for="quality">Calidad</label>
+          <select id="quality" class="quality" hidden></select>
+          <button type="button" class="ctl ctl-fs" aria-label="Pantalla completa">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h1 class="video-title">{{.Video.Title}}</h1>
+  <p class="muted">{{fecha .Video.CreatedAt}}</p>
+  {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
+</main>
+{{end}}
+{{define "scripts"}}
+<script src="{{static "hls.min.js"}}"></script>
+<script src="{{static "player.js"}}"></script>
+{{end}}

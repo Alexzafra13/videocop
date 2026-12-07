@@ -1,0 +1,35 @@
+{{define "title"}}Vídeos · {{.Site}}{{end}}
+{{define "content"}}
+<main class="wrap page">
+  <div class="page-head">
+    <h1>Vídeos <span class="count">{{len .Videos}}</span></h1>
+    {{if .Videos}}
+    <form method="get" action="/" class="sort">
+      <label for="orden">Ordenar</label>
+      <select id="orden" name="orden" data-autosubmit>
+        <option value="" {{if not .Oldest}}selected{{end}}>Más recientes</option>
+        <option value="antiguos" {{if .Oldest}}selected{{end}}>Más antiguos</option>
+      </select>
+      <noscript><button type="submit" class="btn btn-small">Aplicar</button></noscript>
+    </form>
+    {{end}}
+  </div>
+
+  {{if .Videos}}
+  <div class="grid">
+    {{range .Videos}}
+    <a class="card" href="/v/{{.ID}}">
+      <div class="thumb">
+        <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
+        <span class="badge-time">{{duracion .Duration}}</span>
+      </div>
+      <div class="card-title">{{.Title}}</div>
+      <div class="card-meta">{{fecha .CreatedAt}}</div>
+    </a>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="empty">Todavía no hay vídeos publicados.</p>
+  {{end}}
+</main>
+{{end}}

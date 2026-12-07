@@ -1,0 +1,201 @@
+{{define "title"}}Administración · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "adminheader"}}
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="/admin">{{.Site}} <span class="brand-sub">· Admin</span></a>
+      <nav class="topnav" aria-label="Administración">
+        <a href="/admin#cuentas">Cuentas</a>
+        <a href="/admin#videos">Vídeos</a>
+        <a href="/">Ver web</a>
+      </nav>
+    </div>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="link">Salir</button>
+    </form>
+  </div>
+</header>
+{{end}}
+{{define "content"}}
+<main class="wrap page admin">
+  {{with .Notice}}<p class="alert alert-ok" role="status">{{.}}</p>{{end}}
+
+  <section id="cuentas" class="section">
+    <div class="section-head">
+      <div>
+        <h1>Cuentas</h1>
+        <p class="muted">{{.Summary}}</p>
+      </div>
+      <details class="disclosure">
+        <summary class="btn btn-primary">Nueva cuenta</summary>
+        <form method="post" action="/admin/users" class="panel form-row">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="field grow">
+            <label for="nu">Usuario</label>
+            <input id="nu" name="username" type="text" required pattern="[a-zA-Z0-9._\-]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field grow">
+            <label for="np">Contraseña</label>
+            <input id="np" name="password" type="text" required minlength="8" value="{{.SuggestPassword}}" autocomplete="off" class="mono">
+          </div>
+          <div class="field">
+            <label for="nm">Acceso</label>
+            <select id="nm" name="months">
+              <option value="1">1 mes</option>
+              <option value="3">3 meses</option>
+              <option value="6">6 meses</option>
+              <option value="12">12 meses</option>
+            </select>
+          </div>
+          <button type="submit" class="btn">Crear</button>
+        </form>
+      </details>
+    </div>
+
+    {{if .Subscribers}}
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr><th>Usuario</th><th>Acceso hasta</th><th class="opt">Última conexión</th><th class="right">Acciones</th></tr>
+        </thead>
+        <tbody>
+          {{range .Subscribers}}
+          <tr>
+            <td class="strong">{{.Username}}</td>
+            <td>
+              {{if .Disabled}}<span class="dim">{{fecha .ExpiresAt}}</span> <span class="tag">Desactivada</span>
+              {{else if .Expired}}<span class="dim">{{fecha .ExpiresAt}}</span> <span class="tag tag-accent">Caducada</span>
+              {{else}}{{fecha .ExpiresAt}}{{if .Soon}} <span class="tag tag-accent">{{if eq .DaysLeft 1}}hoy o mañana{{else}}en {{.DaysLeft}} días{{end}}</span>{{end}}{{end}}
+            </td>
+            <td class="dim opt">{{hace .LastSeenAt}}</td>
+            <td class="right actions">
+              <form method="post" action="/admin/users/{{.ID}}/extend" class="inline">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="months" value="1">
+                <button type="submit" class="btn btn-small">+1 mes</button>
+              </form>
+              <details class="menu">
+                <summary class="btn btn-small btn-ghost" aria-label="Más acciones para {{.Username}}">Más</summary>
+                <div class="menu-body">
+                  <form method="post" action="/admin/users/{{.ID}}/extend">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <input type="hidden" name="months" value="3">
+                    <button type="submit" class="menu-item">+3 meses</button>
+                  </form>
+                  <form method="post" action="/admin/users/{{.ID}}/expiry" class="menu-date">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <label for="d{{.ID}}">Acceso hasta el</label>
+                    <div class="menu-date-row">
+                      <input id="d{{.ID}}" type="date" name="date" value="{{fechaISO .ExpiresAt}}" required>
+                      <button type="submit" class="btn btn-small">Guardar</button>
+                    </div>
+                  </form>
+                  <form method="post" action="/admin/users/{{.ID}}/password" data-confirm="¿Generar una contraseña nueva para {{.Username}}? La actual dejará de funcionar.">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <button type="submit" class="menu-item">Nueva contraseña</button>
+                  </form>
+                  <form method="post" action="/admin/users/{{.ID}}/logout">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <button type="submit" class="menu-item">Cerrar su sesión</button>
+                  </form>
+                  {{if .Disabled}}
+                  <form method="post" action="/admin/users/{{.ID}}/enable">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <button type="submit" class="menu-item">Activar cuenta</button>
+                  </form>
+                  {{else}}
+                  <form method="post" action="/admin/users/{{.ID}}/disable">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <button type="submit" class="menu-item">Desactivar cuenta</button>
+                  </form>
+                  {{end}}
+                  <form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="¿Eliminar la cuenta {{.Username}}? No se puede deshacer.">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <button type="submit" class="menu-item danger">Eliminar cuenta</button>
+                  </form>
+                </div>
+              </details>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="empty">Aún no hay cuentas. Crea la primera con «Nueva cuenta».</p>
+    {{end}}
+  </section>
+
+  <section id="videos" class="section">
+    <div class="section-head">
+      <h2>Vídeos</h2>
+      <details class="disclosure" id="upload-box">
+        <summary class="btn">Subir vídeo</summary>
+        <form method="post" action="/admin/videos" enctype="multipart/form-data" class="panel stack" id="upload-form" data-csrf="{{.CSRF}}">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <div class="field">
+            <label for="vt">Título</label>
+            <input id="vt" name="title" type="text" maxlength="200" placeholder="Si lo dejas vacío se usa el nombre del archivo">
+          </div>
+          <div class="field">
+            <label for="vd">Descripción <span class="dim">(opcional)</span></label>
+            <textarea id="vd" name="description" rows="3" maxlength="5000"></textarea>
+          </div>
+          <div class="field">
+            <label for="vf">Archivo</label>
+            <input id="vf" name="file" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.avi" required>
+            <span class="hint">Máximo {{printf "%.0f" .MaxUploadGB}} GB. Se convierte automáticamente a HLS cifrado en varias calidades.</span>
+          </div>
+          <div class="upload-progress" hidden>
+            <progress max="100" value="0"></progress>
+            <span class="upload-progress-text">0 %</span>
+          </div>
+          <p class="alert alert-error upload-error" role="alert" hidden></p>
+          <div><button type="submit" class="btn btn-primary">Subir</button></div>
+        </form>
+      </details>
+    </div>
+
+    {{if .Videos}}
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr><th>Título</th><th class="opt">Duración</th><th>Estado</th><th class="right">Acciones</th></tr>
+        </thead>
+        <tbody>
+          {{range .Videos}}
+          <tr data-video="{{.ID}}" data-status="{{.Status}}">
+            <td class="strong">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</td>
+            <td class="dim num opt">{{duracion .Duration}}</td>
+            <td class="dim">
+              {{if eq .Status "ready"}}Publicado · {{fecha .CreatedAt}}
+              {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>
+              {{else if eq .Status "queued"}}En cola
+              {{else}}<span class="processing"><progress max="100" value="{{.Progress}}"></progress> <span class="pct">Procesando {{.Progress}} %</span></span>{{end}}
+            </td>
+            <td class="right actions">
+              {{if eq .Status "failed"}}
+              <form method="post" action="/admin/videos/{{.ID}}/retry" class="inline">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="btn btn-small">Reintentar</button>
+              </form>
+              {{end}}
+              <a class="btn btn-small" href="/admin/videos/{{.ID}}">Editar</a>
+              <form method="post" action="/admin/videos/{{.ID}}/delete" class="inline" data-confirm="¿Eliminar «{{.Title}}»? Se borrarán todos sus archivos.">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="btn btn-small btn-ghost">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="empty">Aún no has subido vídeos.</p>
+    {{end}}
+  </section>
+</main>
+{{end}}

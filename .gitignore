@@ -1,0 +1,6 @@
+.env
+/data/
+/plataforma
+*.db
+*.db-wal
+*.db-shm

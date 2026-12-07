@@ -1,0 +1,410 @@
+package server
+
+import (
+	"bytes"
+	"io"
+	"log/slog"
+	"mime/multipart"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"plataforma/internal/config"
+	"plataforma/internal/store"
+	"plataforma/internal/transcode"
+)
+
+type testEnv struct {
+	t      *testing.T
+	srv    *httptest.Server
+	st     *store.Store
+	worker *transcode.Worker
+	now    *time.Time
+}
+
+func newEnv(t *testing.T) *testEnv {
+	t.Helper()
+	dir := t.TempDir()
+	if err := transcode.PrepareDirs(dir); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(filepath.Join(dir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	st.SetClock(func() time.Time { return now })
+	cfg := config.Config{
+		DataDir: dir, SiteName: "Test", CookieSecure: false, Location: time.UTC,
+		MaxUploadSize: 10 << 20, FFmpegPreset: "veryfast", SessionTTL: 24 * time.Hour,
+	}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	w := transcode.New(st, dir, cfg.FFmpegPreset, true, log)
+	s, err := New(cfg, st, w, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hs := httptest.NewServer(s.Handler())
+	t.Cleanup(func() { hs.Close(); st.Close() })
+	if _, err := st.CreateUser("admin", "admin-secreto-1", true, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	return &testEnv{t: t, srv: hs, st: st, worker: w, now: &now}
+}
+
+func (e *testEnv) client() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{
+		Jar: jar,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+func (e *testEnv) login(c *http.Client, user, pass string) *http.Response {
+	e.t.Helper()
+	res, err := c.PostForm(e.srv.URL+"/login", url.Values{"username": {user}, "password": {pass}})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	res.Body.Close()
+	return res
+}
+
+func (e *testEnv) get(c *http.Client, path string, hdr ...string) (*http.Response, string) {
+	e.t.Helper()
+	req, _ := http.NewRequest("GET", e.srv.URL+path, nil)
+	for i := 0; i+1 < len(hdr); i += 2 {
+		req.Header.Set(hdr[i], hdr[i+1])
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	b, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	return res, string(b)
+}
+
+var csrfRe = regexp.MustCompile(`name="csrf" value="([^"]+)"`)
+
+func (e *testEnv) csrf(c *http.Client, path string) string {
+	e.t.Helper()
+	_, body := e.get(c, path)
+	m := csrfRe.FindStringSubmatch(body)
+	if m == nil {
+		e.t.Fatalf("no hay token CSRF en %s", path)
+	}
+	return m[1]
+}
+
+// readyVideo crea un vídeo publicado con archivos HLS falsos.
+func (e *testEnv) readyVideo(id string) {
+	e.t.Helper()
+	if _, err := e.st.CreateVideo(id, "Vídeo de prueba", "", "a.mp4"); err != nil {
+		e.t.Fatal(err)
+	}
+	e.st.SetVideoProcessing(id)
+	e.st.SetVideoReady(id, 61)
+	dir := e.worker.HLSDir(id)
+	os.MkdirAll(filepath.Join(dir, "v0"), 0o755)
+	os.WriteFile(filepath.Join(dir, "master.m3u8"), []byte("#EXTM3U\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "v0", "index.m3u8"), []byte("#EXTM3U\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "v0", "seg_00000.ts"), []byte("cifrado"), 0o644)
+}
+
+func TestLoginRequired(t *testing.T) {
+	e := newEnv(t)
+	c := e.client()
+	res, _ := e.get(c, "/")
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/login" {
+		t.Fatalf("sin sesión debería redirigir a /login: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+	res, _ = e.get(c, "/key/0123456789abcdef")
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("la clave sin sesión debería dar 403, da %d", res.StatusCode)
+	}
+}
+
+func TestLoginAndGallery(t *testing.T) {
+	e := newEnv(t)
+	e.st.CreateUser("lucas", "secreto123", false, e.now.AddDate(0, 1, 0))
+	e.readyVideo("0123456789abcdef")
+	c := e.client()
+
+	if res := e.login(c, "lucas", "mala"); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("contraseña mala: %d", res.StatusCode)
+	}
+	if res := e.login(c, "lucas", "secreto123"); res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("login: %d", res.StatusCode)
+	}
+	res, body := e.get(c, "/")
+	if res.StatusCode != 200 || !strings.Contains(body, "Vídeo de prueba") {
+		t.Fatalf("galería: %d", res.StatusCode)
+	}
+	if !strings.Contains(res.Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
+		t.Fatal("falta la CSP")
+	}
+	res, body = e.get(c, "/v/0123456789abcdef")
+	if res.StatusCode != 200 || !strings.Contains(body, `data-wm="lucas · `) {
+		t.Fatalf("reproductor sin marca de agua: %d", res.StatusCode)
+	}
+}
+
+func TestSingleSessionKicksOldDevice(t *testing.T) {
+	e := newEnv(t)
+	e.st.CreateUser("lucas", "secreto123", false, e.now.AddDate(0, 1, 0))
+	a, b := e.client(), e.client()
+	e.login(a, "lucas", "secreto123")
+	e.login(b, "lucas", "secreto123")
+	res, _ := e.get(a, "/")
+	if res.Header.Get("Location") != "/login?cerrada=1" {
+		t.Fatalf("el primer dispositivo debería perder la sesión: %s", res.Header.Get("Location"))
+	}
+	if res, _ := e.get(b, "/"); res.StatusCode != 200 {
+		t.Fatalf("el segundo dispositivo debería seguir dentro: %d", res.StatusCode)
+	}
+}
+
+func TestExpiredAccess(t *testing.T) {
+	e := newEnv(t)
+	e.st.CreateUser("viejo", "secreto123", false, e.now.Add(-time.Hour))
+	c := e.client()
+	if res := e.login(c, "viejo", "secreto123"); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("una cuenta caducada no debería poder entrar: %d", res.StatusCode)
+	}
+
+	// Caduca con la sesión abierta.
+	e.st.CreateUser("lucas", "secreto123", false, e.now.Add(time.Hour))
+	e.readyVideo("0123456789abcdef")
+	e.login(c, "lucas", "secreto123")
+	if res, _ := e.get(c, "/key/0123456789abcdef"); res.StatusCode != 200 {
+		t.Fatalf("clave con acceso vigente: %d", res.StatusCode)
+	}
+	*e.now = e.now.Add(2 * time.Hour)
+	if res, _ := e.get(c, "/key/0123456789abcdef"); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("clave tras caducar debería dar 403: %d", res.StatusCode)
+	}
+	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts"); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("segmento tras caducar debería dar 403: %d", res.StatusCode)
+	}
+	res, _ := e.get(c, "/")
+	if res.Header.Get("Location") != "/login?caducada=1" {
+		t.Fatalf("debería redirigir avisando de la caducidad: %s", res.Header.Get("Location"))
+	}
+}
+
+func TestMediaAccess(t *testing.T) {
+	e := newEnv(t)
+	e.st.CreateUser("lucas", "secreto123", false, e.now.AddDate(0, 1, 0))
+	e.readyVideo("0123456789abcdef")
+	c := e.client()
+	e.login(c, "lucas", "secreto123")
+
+	res, body := e.get(c, "/media/0123456789abcdef/master.m3u8")
+	if res.StatusCode != 200 || body != "#EXTM3U\n" || res.Header.Get("Content-Type") != "application/vnd.apple.mpegurl" {
+		t.Fatalf("lista maestra: %d %q", res.StatusCode, body)
+	}
+	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts"); res.StatusCode != 200 {
+		t.Fatalf("segmento: %d", res.StatusCode)
+	}
+	res, body = e.get(c, "/key/0123456789abcdef")
+	if res.StatusCode != 200 || len(body) != 16 || res.Header.Get("Cache-Control") != "no-store" {
+		t.Fatalf("clave: %d len=%d", res.StatusCode, len(body))
+	}
+	for _, p := range []string{
+		"/media/0123456789abcdef/../../test.db",
+		"/media/0123456789abcdef/v0/..%2f..%2fmaster.m3u8",
+		"/media/0123456789abcdef/otra.txt",
+		"/media/../0123456789abcdef/master.m3u8",
+		"/key/0123456789abcdeg",
+	} {
+		if res, _ := e.get(c, p); res.StatusCode == 200 {
+			t.Errorf("%s no debería servirse", p)
+		}
+	}
+	if res, _ := e.get(c, "/key/0123456789abcdef", "Sec-Fetch-Site", "cross-site"); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("petición desde otra web debería dar 403: %d", res.StatusCode)
+	}
+}
+
+func TestAdminProtection(t *testing.T) {
+	e := newEnv(t)
+	e.st.CreateUser("lucas", "secreto123", false, e.now.AddDate(0, 1, 0))
+	c := e.client()
+	e.login(c, "lucas", "secreto123")
+	if res, _ := e.get(c, "/admin"); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("un suscriptor no debería ver el panel: %d", res.StatusCode)
+	}
+
+	a := e.client()
+	if res := e.login(a, "admin", "admin-secreto-1"); res.Header.Get("Location") != "/admin" {
+		t.Fatalf("el admin debería ir al panel: %s", res.Header.Get("Location"))
+	}
+	// Sin CSRF.
+	res, err := a.PostForm(e.srv.URL+"/admin/users", url.Values{"username": {"nuevo"}, "password": {"secreto123"}, "months": {"1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("sin CSRF debería dar 403: %d", res.StatusCode)
+	}
+	// Desde otra web.
+	tok := e.csrf(a, "/admin")
+	req, _ := http.NewRequest("POST", e.srv.URL+"/admin/users", strings.NewReader(url.Values{"csrf": {tok}, "username": {"nuevo"}, "password": {"secreto123"}, "months": {"1"}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Origin", "https://malvado.example")
+	res, _ = a.Do(req)
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("origen ajeno debería dar 403: %d", res.StatusCode)
+	}
+}
+
+func TestAdminCreateAndExtendUser(t *testing.T) {
+	e := newEnv(t)
+	a := e.client()
+	e.login(a, "admin", "admin-secreto-1")
+	tok := e.csrf(a, "/admin")
+
+	res, err := a.PostForm(e.srv.URL+"/admin/users", url.Values{"csrf": {tok}, "username": {"marta.r"}, "password": {"clave-marta-1"}, "months": {"3"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 200 || !strings.Contains(string(body), "clave-marta-1") {
+		t.Fatalf("crear cuenta: %d", res.StatusCode)
+	}
+	u, err := e.st.GetUserByUsername("marta.r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := e.now.AddDate(0, 3, 0); !u.ExpiresAt.Equal(want.Truncate(time.Second)) {
+		t.Fatalf("caducidad = %v, se esperaba %v", u.ExpiresAt, want)
+	}
+
+	res, _ = a.PostForm(e.srv.URL+"/admin/users/"+itoa(u.ID)+"/extend", url.Values{"csrf": {tok}, "months": {"1"}})
+	res.Body.Close()
+	u2, _ := e.st.GetUser(u.ID)
+	if !u2.ExpiresAt.Equal(u.ExpiresAt.AddDate(0, 1, 0)) {
+		t.Fatalf("ampliar: %v → %v", u.ExpiresAt, u2.ExpiresAt)
+	}
+
+	// El nuevo usuario puede entrar.
+	c := e.client()
+	if res := e.login(c, "marta.r", "clave-marta-1"); res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("login de la cuenta creada: %d", res.StatusCode)
+	}
+}
+
+func TestUpload(t *testing.T) {
+	e := newEnv(t)
+	a := e.client()
+	e.login(a, "admin", "admin-secreto-1")
+	tok := e.csrf(a, "/admin")
+
+	build := func(csrf string) (*bytes.Buffer, string) {
+		var buf bytes.Buffer
+		mw := multipart.NewWriter(&buf)
+		mw.WriteField("csrf", csrf)
+		mw.WriteField("title", "Mi vídeo")
+		mw.WriteField("description", "Descripción")
+		fw, _ := mw.CreateFormFile("file", "clip.mp4")
+		fw.Write(bytes.Repeat([]byte("x"), 1<<20))
+		mw.Close()
+		return &buf, mw.FormDataContentType()
+	}
+
+	body, ct := build("token-falso")
+	res, _ := a.Post(e.srv.URL+"/admin/videos", ct, body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("subida sin CSRF válido debería dar 403: %d", res.StatusCode)
+	}
+
+	body, ct = build(tok)
+	res, _ = a.Post(e.srv.URL+"/admin/videos", ct, body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("subida: %d", res.StatusCode)
+	}
+	vids, _ := e.st.ListVideos(false, false)
+	if len(vids) != 1 || vids[0].Title != "Mi vídeo" || vids[0].Status != store.StatusQueued {
+		t.Fatalf("vídeos = %+v", vids)
+	}
+	st, err := os.Stat(e.worker.UploadPath(vids[0].ID))
+	if err != nil || st.Size() != 1<<20 {
+		t.Fatalf("archivo subido: %v", err)
+	}
+	// Un vídeo sin convertir no se puede ver.
+	if res, _ := e.get(a, "/v/"+vids[0].ID); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("vídeo en cola no debería verse: %d", res.StatusCode)
+	}
+}
+
+func TestBrowserFormOrigin(t *testing.T) {
+	e := newEnv(t)
+	c := e.client()
+	// Un navegador envía Origin con el propio host en los formularios del sitio.
+	req, _ := http.NewRequest("POST", e.srv.URL+"/login", strings.NewReader("username=admin&password=admin-secreto-1"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Origin", e.srv.URL)
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("login desde el propio sitio: %d", res.StatusCode)
+	}
+	if res.Header.Get("Referrer-Policy") == "no-referrer" {
+		t.Fatal("no-referrer hace que los navegadores envíen Origin: null y rompe los formularios")
+	}
+}
+
+func TestSetExpiryDate(t *testing.T) {
+	e := newEnv(t)
+	u, _ := e.st.CreateUser("lucas", "secreto123", false, e.now.AddDate(0, 1, 0))
+	a := e.client()
+	e.login(a, "admin", "admin-secreto-1")
+	tok := e.csrf(a, "/admin")
+	res, err := a.PostForm(e.srv.URL+"/admin/users/"+itoa(u.ID)+"/expiry", url.Values{"csrf": {tok}, "date": {"2027-02-10"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	_, body := e.get(a, "/admin")
+	if !strings.Contains(body, "10 feb 2027") || strings.Contains(body, "11 feb 2027") {
+		t.Fatal("la fecha elegida debe mostrarse tal cual (acceso hasta el final de ese día)")
+	}
+	u2, _ := e.st.GetUser(u.ID)
+	if got := u2.ExpiresAt.UTC().Format("2006-01-02 15:04:05"); got != "2027-02-10 23:59:59" {
+		t.Fatalf("fin del acceso = %s", got)
+	}
+}
+
+func TestLoginRateLimit(t *testing.T) {
+	e := newEnv(t)
+	c := e.client()
+	var last int
+	for i := 0; i < 12; i++ {
+		last = e.login(c, "admin", "mala").StatusCode
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("tras muchos intentos debería bloquear: %d", last)
+	}
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
