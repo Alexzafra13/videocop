@@ -5,44 +5,73 @@
   if (!root) return;
   var video = document.getElementById("video");
   var src = root.getAttribute("data-src");
+  var wmText = root.getAttribute("data-wm");
   var wm = root.querySelector(".wm");
+  var wmGrid = root.querySelector(".wm-grid");
   var bigPlay = root.querySelector(".big-play");
   var btnPlay = root.querySelector(".ctl-play");
   var btnMute = root.querySelector(".ctl-mute");
   var btnFs = root.querySelector(".ctl-fs");
+  var seekbar = root.querySelector(".seekbar");
   var seek = root.querySelector(".seek");
+  var fill = root.querySelector(".seek-fill");
+  var buf = root.querySelector(".seek-buf");
   var volume = root.querySelector(".volume");
   var tCur = root.querySelector(".t-cur");
   var tDur = root.querySelector(".t-dur");
+  var qWrap = root.querySelector(".quality-wrap");
   var quality = root.querySelector(".quality");
   var errBox = root.querySelector(".player-error");
+  var tapL = root.querySelector(".tap-left");
+  var tapR = root.querySelector(".tap-right");
   var hls = null;
   var loaded = false;
   var seeking = false;
+  var videoKey = "pos:" + src;
+
+  var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (coarse) root.classList.add("touch");
+  root.addEventListener("touchstart", function () { root.classList.add("touch"); }, { passive: true, once: true });
 
   // ---------- marca de agua ----------
-  wm.textContent = root.getAttribute("data-wm");
-  function moveWatermark() {
-    var x = 4 + Math.random() * 62;
-    var y = 6 + Math.random() * 70;
-    wm.style.left = x + "%";
-    wm.style.top = y + "%";
+  // Una etiqueta que cambia de sitio cada pocos segundos y un mosaico casi invisible
+  // por toda la imagen: recortar una esquina no basta para quitarla.
+  function fillGrid() {
+    wmGrid.textContent = "";
+    for (var i = 0; i < 48; i++) {
+      var s = document.createElement("span");
+      s.textContent = wmText;
+      wmGrid.appendChild(s);
+    }
   }
+  function moveWatermark() {
+    wm.style.left = (4 + Math.random() * 60) + "%";
+    wm.style.top = (6 + Math.random() * 74) + "%";
+  }
+  wm.textContent = wmText;
+  fillGrid();
   moveWatermark();
-  setInterval(moveWatermark, 15000);
+  setInterval(moveWatermark, 8000);
 
-  // Si alguien borra la marca de agua desde las herramientas del navegador, se pausa el vídeo.
+  // Si alguien borra u oculta la marca de agua con las herramientas del navegador, se pausa el vídeo.
+  function wmBroken() {
+    // Con la pantalla de protección puesta todo está oculto a propósito.
+    if (document.documentElement.classList.contains("shielded")) return false;
+    if (!root.contains(wm) || !root.contains(wmGrid) || wm.textContent !== wmText || wmGrid.childNodes.length < 48) return true;
+    var a = getComputedStyle(wm), b = getComputedStyle(wmGrid);
+    return a.display === "none" || a.visibility === "hidden" || parseFloat(a.opacity) < 0.1 ||
+      b.display === "none" || b.visibility === "hidden" || parseFloat(b.opacity) < 0.03;
+  }
   if (window.MutationObserver) {
     new MutationObserver(function () {
-      if (!root.contains(wm) || wm.textContent !== root.getAttribute("data-wm") ||
-          getComputedStyle(wm).display === "none" || getComputedStyle(wm).visibility === "hidden" ||
-          parseFloat(getComputedStyle(wm).opacity) < 0.1) {
-        video.pause();
-        if (!root.contains(wm)) root.appendChild(wm);
-        wm.textContent = root.getAttribute("data-wm");
-        wm.removeAttribute("class");
-        wm.className = "wm";
-      }
+      if (!wmBroken()) return;
+      video.pause();
+      if (!root.contains(wm)) root.appendChild(wm);
+      if (!root.contains(wmGrid)) root.appendChild(wmGrid);
+      wm.className = "wm"; wm.removeAttribute("style"); wm.textContent = wmText;
+      wmGrid.className = "wm-grid"; wmGrid.removeAttribute("style");
+      if (wmGrid.childNodes.length < 48) fillGrid();
+      moveWatermark();
     }).observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
   }
 
@@ -53,6 +82,13 @@
     root.classList.remove("waiting");
   }
 
+  function resume() {
+    try {
+      var t = parseFloat(localStorage.getItem(videoKey));
+      if (t > 10 && video.duration && t < video.duration - 15) video.currentTime = t;
+    } catch (e) {}
+  }
+
   function load() {
     if (loaded) return;
     loaded = true;
@@ -61,7 +97,8 @@
         enableWorker: true,
         capLevelToPlayerSize: true,
         startLevel: -1,
-        maxBufferLength: 30
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60
       });
       hls.on(window.Hls.Events.MANIFEST_PARSED, function (_, data) {
         buildQualityMenu(data.levels);
@@ -71,12 +108,12 @@
         if (!data.fatal) return;
         var code = data.response && data.response.code;
         if (code === 403 || code === 401) {
-          showError("Tu sesión ha caducado o se ha abierto en otro dispositivo. Recarga la página para volver a entrar.");
+          showError("Tu sesión ha terminado o se ha abierto en otro dispositivo. Recarga la página para volver a entrar.");
           hls.destroy();
           return;
         }
         if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-          hls.startLoad();
+          setTimeout(function () { hls.startLoad(); }, code === 429 ? 2500 : 1000);
         } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError();
         } else {
@@ -91,7 +128,7 @@
       video.src = src;
       video.play().catch(function () {});
     } else {
-      showError("Tu navegador no puede reproducir este vídeo. Prueba con Chrome, Firefox, Edge o Safari actualizados.");
+      showError("Tu navegador no puede reproducir este vídeo. Prueba con Chrome, Safari, Firefox o Edge actualizados.");
     }
   }
 
@@ -100,22 +137,22 @@
     var opts = [{ v: -1, t: "Auto" }];
     levels.forEach(function (l, i) {
       var h = Math.min(l.height || 0, l.width || 0) || l.height;
-      opts.push({ v: i, t: h ? h + "p" : "Nivel " + (i + 1) });
+      opts.push({ v: i, t: h ? h + "p" : "Nivel " + (i + 1), h: h || 0 });
     });
-    opts.sort(function (a, b) { return a.v === -1 ? -1 : b.v === -1 ? 1 : (levels[b.v].height || 0) - (levels[a.v].height || 0); });
+    opts.sort(function (a, b) { return a.v === -1 ? -1 : b.v === -1 ? 1 : b.h - a.h; });
     opts.forEach(function (o) {
       var el = document.createElement("option");
       el.value = String(o.v);
       el.textContent = o.t;
       quality.appendChild(el);
     });
-    quality.hidden = false;
+    qWrap.hidden = false;
     quality.addEventListener("change", function () {
       hls.currentLevel = parseInt(quality.value, 10);
     });
   }
 
-  // ---------- controles ----------
+  // ---------- reproducción ----------
   function fmt(t) {
     if (!isFinite(t) || t < 0) t = 0;
     t = Math.floor(t);
@@ -125,50 +162,98 @@
     return m + ":" + ss;
   }
 
+  function start() {
+    root.classList.add("started", "waiting");
+    load();
+  }
   function toggle() {
-    if (!loaded) { root.classList.add("started", "waiting"); load(); return; }
+    if (!loaded) { start(); return; }
     if (video.paused || video.ended) video.play().catch(function () {}); else video.pause();
   }
+  function skip(sec) {
+    if (!loaded || !video.duration) return;
+    video.currentTime = Math.max(0, Math.min(video.duration - 0.5, video.currentTime + sec));
+    wake();
+  }
 
-  bigPlay.addEventListener("click", toggle);
-  btnPlay.addEventListener("click", toggle);
-  video.addEventListener("click", toggle);
-  video.addEventListener("dblclick", function () { toggleFullscreen(); });
+  bigPlay.addEventListener("click", function (e) { e.stopPropagation(); toggle(); wake(); });
+  btnPlay.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
+  root.querySelectorAll("[data-skip]").forEach(function (b) {
+    b.addEventListener("click", function (e) { e.stopPropagation(); skip(parseInt(b.getAttribute("data-skip"), 10)); });
+  });
 
   video.addEventListener("play", function () {
     root.classList.add("playing", "started");
     root.classList.remove("paused");
     btnPlay.setAttribute("aria-label", "Pausar");
+    bigPlay.setAttribute("aria-label", "Pausar");
+    wake();
   });
   video.addEventListener("pause", function () {
-    root.classList.remove("playing");
+    root.classList.remove("playing", "idle");
     root.classList.add("paused");
     btnPlay.setAttribute("aria-label", "Reproducir");
+    bigPlay.setAttribute("aria-label", "Reproducir");
+    savePos();
   });
   video.addEventListener("waiting", function () { root.classList.add("waiting"); });
   ["playing", "canplay", "seeked", "pause"].forEach(function (ev) {
     video.addEventListener(ev, function () { root.classList.remove("waiting"); });
   });
-  video.addEventListener("loadedmetadata", function () { tDur.textContent = fmt(video.duration); });
+  video.addEventListener("loadedmetadata", function () { tDur.textContent = fmt(video.duration); resume(); });
+  video.addEventListener("ended", function () {
+    try { localStorage.removeItem(videoKey); } catch (e) {}
+  });
+
+  function paint() {
+    var d = video.duration;
+    if (!d) return;
+    var p = seeking ? seek.value / 10 : (video.currentTime / d) * 100;
+    fill.style.width = p + "%";
+    var b = video.buffered, end = 0;
+    for (var i = 0; i < b.length; i++) {
+      if (b.start(i) <= video.currentTime + 0.5) end = Math.max(end, b.end(i));
+    }
+    buf.style.width = Math.min(100, (end / d) * 100) + "%";
+  }
   video.addEventListener("timeupdate", function () {
     tCur.textContent = fmt(video.currentTime);
     if (!seeking && video.duration) seek.value = Math.round((video.currentTime / video.duration) * 1000);
+    paint();
+  });
+  video.addEventListener("progress", paint);
+
+  var lastSave = 0;
+  function savePos() {
+    try { if (video.currentTime > 10) localStorage.setItem(videoKey, String(Math.floor(video.currentTime))); } catch (e) {}
+  }
+  video.addEventListener("timeupdate", function () {
+    var now = Date.now();
+    if (now - lastSave > 5000) { lastSave = now; savePos(); }
   });
 
   seek.addEventListener("input", function () {
     seeking = true;
+    seekbar.classList.add("active");
     if (video.duration) tCur.textContent = fmt((seek.value / 1000) * video.duration);
+    paint();
+    wake();
   });
   seek.addEventListener("change", function () {
     seeking = false;
+    seekbar.classList.remove("active");
     if (video.duration) video.currentTime = (seek.value / 1000) * video.duration;
   });
+  ["pointerdown", "touchstart"].forEach(function (ev) {
+    seek.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+  });
 
+  // ---------- volumen ----------
   function syncMute() {
     root.classList.toggle("muted", video.muted || video.volume === 0);
     btnMute.setAttribute("aria-label", video.muted ? "Activar sonido" : "Silenciar");
   }
-  btnMute.addEventListener("click", function () { video.muted = !video.muted; });
+  btnMute.addEventListener("click", function (e) { e.stopPropagation(); video.muted = !video.muted; });
   volume.addEventListener("input", function () {
     video.volume = parseFloat(volume.value);
     video.muted = video.volume === 0;
@@ -183,47 +268,117 @@
     if (!isNaN(v)) { video.volume = v; volume.value = v; }
   } catch (e) {}
 
-  // Pantalla completa del contenedor (no del <video>), para que la marca de agua siga visible.
-  function isFs() { return document.fullscreenElement || document.webkitFullscreenElement; }
-  function toggleFullscreen() {
-    if (isFs()) {
-      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    } else if (root.requestFullscreen) {
-      root.requestFullscreen().catch(function () {});
-    } else if (root.webkitRequestFullscreen) {
-      root.webkitRequestFullscreen();
-    } else if (video.webkitEnterFullscreen) {
-      video.webkitEnterFullscreen(); // iPhone: solo permite pantalla completa nativa
+  // ---------- pantalla completa ----------
+  // Siempre del contenedor (no del <video>) para que la marca de agua se vea. En iPhone,
+  // que solo deja poner a pantalla completa el <video> nativo, se usa una propia.
+  var nativeFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function isFs() { return !!fsEl() || root.classList.contains("pseudo-fs"); }
+  function syncFs() {
+    var on = isFs();
+    root.classList.toggle("is-fs", on);
+    btnFs.setAttribute("aria-label", on ? "Salir de pantalla completa" : "Pantalla completa");
+  }
+  function enterFs() {
+    if (nativeFs) {
+      var p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: "hide" }) : root.webkitRequestFullscreen();
+      var lock = function () {
+        // En el móvil, los vídeos horizontales giran la pantalla solos.
+        if (root.classList.contains("touch") && screen.orientation && screen.orientation.lock && video.videoWidth >= video.videoHeight) {
+          screen.orientation.lock("landscape").catch(function () {});
+        }
+      };
+      if (p && p.then) p.then(lock).catch(function () {}); else lock();
+    } else {
+      root.classList.add("pseudo-fs");
+      document.documentElement.classList.add("no-scroll");
+      syncFs();
     }
   }
-  btnFs.addEventListener("click", toggleFullscreen);
+  function exitFs() {
+    if (fsEl()) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      try { screen.orientation.unlock(); } catch (e) {}
+    }
+    root.classList.remove("pseudo-fs");
+    document.documentElement.classList.remove("no-scroll");
+    syncFs();
+  }
+  function toggleFullscreen() { if (isFs()) exitFs(); else enterFs(); }
+  btnFs.addEventListener("click", function (e) { e.stopPropagation(); toggleFullscreen(); });
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
+  // Nunca la pantalla completa nativa del <video> (en iOS ocultaría la marca de agua).
+  video.addEventListener("webkitbeginfullscreen", function () {
+    try { video.webkitExitFullscreen(); } catch (e) {}
+    enterFs();
+  });
 
-  // Oculta los controles tras unos segundos sin mover el ratón.
+  // ---------- controles visibles / ocultos ----------
   var idleTimer;
   function wake() {
     root.classList.remove("idle");
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () { root.classList.add("idle"); }, 2500);
+    idleTimer = setTimeout(function () {
+      if (!video.paused && !seeking) root.classList.add("idle");
+    }, root.classList.contains("touch") ? 3200 : 2500);
   }
-  root.addEventListener("mousemove", wake);
-  root.addEventListener("touchstart", wake, { passive: true });
+  root.addEventListener("mousemove", function () { if (!root.classList.contains("touch")) wake(); });
   root.addEventListener("keydown", wake);
 
-  // Atajos de teclado (solo con el foco fuera de campos de texto).
+  function flash(zone) {
+    zone.classList.remove("flash");
+    void zone.offsetWidth;
+    zone.classList.add("flash");
+  }
+
+  // Ratón: clic = reproducir/pausar, doble clic = pantalla completa.
+  // Táctil: toque = mostrar/ocultar controles, doble toque a un lado = ±10 s.
+  var lastTap = 0, lastSide = "", tapTimer;
+  root.addEventListener("click", function (e) {
+    if (e.target.closest(".controls, .center-controls button, .player-error")) return;
+    if (!loaded) { start(); return; }
+    if (!root.classList.contains("touch")) { toggle(); wake(); return; }
+
+    var rect = root.getBoundingClientRect();
+    var x = (e.clientX - rect.left) / rect.width;
+    var side = x < 0.38 ? "l" : x > 0.62 ? "r" : "c";
+    var now = Date.now();
+    if (side !== "c" && side === lastSide && now - lastTap < 320) {
+      clearTimeout(tapTimer);
+      skip(side === "l" ? -10 : 10);
+      flash(side === "l" ? tapL : tapR);
+      lastTap = now;
+      return;
+    }
+    lastTap = now; lastSide = side;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function () {
+      if (root.classList.contains("idle") || video.paused) wake();
+      else { root.classList.add("idle"); clearTimeout(idleTimer); }
+    }, side === "c" ? 0 : 260);
+  });
+  root.addEventListener("dblclick", function (e) {
+    if (root.classList.contains("touch") || e.target.closest(".controls")) return;
+    toggleFullscreen();
+  });
+
+  // ---------- teclado ----------
   document.addEventListener("keydown", function (e) {
     var tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" && e.target.type !== "range" || tag === "textarea" || tag === "select" || e.metaKey || e.ctrlKey || e.altKey) return;
     switch (e.key) {
       case " ": case "k": e.preventDefault(); toggle(); break;
       case "f": toggleFullscreen(); break;
+      case "Escape": if (root.classList.contains("pseudo-fs")) exitFs(); break;
       case "m": video.muted = !video.muted; break;
-      case "ArrowRight": if (loaded) { e.preventDefault(); video.currentTime = Math.min(video.duration || 0, video.currentTime + 5); } break;
-      case "ArrowLeft": if (loaded) { e.preventDefault(); video.currentTime = Math.max(0, video.currentTime - 5); } break;
+      case "ArrowRight": case "l": e.preventDefault(); skip(e.key === "l" ? 10 : 5); break;
+      case "ArrowLeft": case "j": e.preventDefault(); skip(e.key === "j" ? -10 : -5); break;
       default: return;
     }
     wake();
   });
 
-  // Sin menú contextual (no ofrece «Guardar vídeo como…»).
   root.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  window.addEventListener("pagehide", savePos);
 })();

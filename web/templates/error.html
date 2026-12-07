@@ -1,11 +1,14 @@
 {{define "title"}}Aviso · {{.Site}}{{end}}
 {{define "content"}}
-<main class="wrap page narrow-form">
-  <h1>{{if eq .Status 404}}No encontrado{{else if eq .Status 400}}Revisa los datos{{else}}Aviso{{end}}</h1>
-  <p class="muted">{{.Message}}</p>
-  <div class="row">
-    <a class="btn" href="/" data-back>Volver</a>
-    <a class="btn btn-ghost" href="/">Inicio</a>
+<main class="wrap page narrow center-page">
+  <div class="notice-card">
+    <span class="notice-code">{{.Status}}</span>
+    <h1>{{if eq .Status 404}}No encontrado{{else if eq .Status 400}}Revisa los datos{{else if eq .Status 403}}No se ha podido completar{{else}}Algo no ha ido bien{{end}}</h1>
+    <p class="muted">{{.Message}}</p>
+    <div class="row">
+      <a class="btn btn-primary" href="/" data-back><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver</a>
+      <a class="btn btn-ghost" href="/">Inicio</a>
+    </div>
   </div>
 </main>
 {{end}}

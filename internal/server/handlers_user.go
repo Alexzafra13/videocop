@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
+
+	"plataforma/internal/store"
 )
 
 var (
@@ -20,10 +23,15 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, "gallery.html", http.StatusOK, map[string]any{
-		"Videos": videos,
-		"Oldest": oldest,
-	})
+	data := map[string]any{"Oldest": oldest, "Videos": videos}
+	// En orden de novedad, el último vídeo se destaca arriba.
+	if !oldest && len(videos) > 0 {
+		data["Featured"] = videos[0]
+		data["Rest"] = videos[1:]
+	} else {
+		data["Rest"] = videos
+	}
+	s.render(w, r, "gallery.html", http.StatusOK, data)
 }
 
 func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +45,29 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	s.render(w, r, "player.html", http.StatusOK, map[string]any{"Video": v})
+	// «Más vídeos»: el resto, empezando por los que se publicaron justo antes de este.
+	all, err := s.store.ListVideos(true, false)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	var before, after []*store.Video
+	seen := false
+	for _, o := range all {
+		switch {
+		case o.ID == v.ID:
+			seen = true
+		case seen:
+			before = append(before, o)
+		default:
+			after = append(after, o)
+		}
+	}
+	more := append(before, after...)
+	if len(more) > 12 {
+		more = more[:12]
+	}
+	s.render(w, r, "player.html", http.StatusOK, map[string]any{"Video": v, "More": more})
 }
 
 // handleMedia sirve listas HLS y segmentos (cifrados) tras comprobar el acceso.
@@ -61,6 +91,11 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 	st, err := f.Stat()
 	if err != nil || st.IsDir() {
 		http.NotFound(w, r)
+		return
+	}
+	if strings.HasSuffix(file, ".ts") && !s.segLimiter.allow(sessionFrom(r).TokenHash, time.Now()) {
+		w.Header().Set("Retry-After", "2")
+		http.Error(w, "Demasiadas peticiones", http.StatusTooManyRequests)
 		return
 	}
 	if strings.HasSuffix(file, ".m3u8") {

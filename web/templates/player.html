@@ -1,56 +1,105 @@
 {{define "title"}}{{.Video.Title}} · {{.Site}}{{end}}
+{{define "bodyclass"}}watch{{end}}
 {{define "header"}}
-<header class="topbar">
-  <div class="wrap wrap-narrow topbar-inner">
-    <a class="back" href="/">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-      Vídeos
-    </a>
-    <span class="brand">{{.Site}}</span>
+<header class="topbar topbar-watch">
+  <div class="wrap wrap-watch topbar-inner">
+    <a class="icon-btn back-btn" href="/" data-back aria-label="Volver a los vídeos"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></a>
+    <a class="brand" href="/">{{template "brand" .Site}}</a>
+    <span class="topbar-spacer" aria-hidden="true"></span>
   </div>
 </header>
 {{end}}
 {{define "content"}}
-<main class="wrap wrap-narrow page">
-  <div class="player" id="player" tabindex="-1"
-       data-src="/media/{{.Video.ID}}/master.m3u8"
-       data-wm="{{.User.Username}} · {{.SessionCode}}">
-    <video id="video" playsinline preload="none" poster="/thumb/{{.Video.ID}}" disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback"></video>
-    <div class="wm" aria-hidden="true"></div>
-    <button type="button" class="big-play" aria-label="Reproducir">
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-    </button>
-    <div class="spinner" aria-hidden="true"></div>
-    <p class="player-error" role="alert" hidden></p>
-    <div class="controls">
-      <input type="range" class="seek" min="0" max="1000" value="0" step="1" aria-label="Posición">
-      <div class="controls-row">
-        <div class="controls-group">
-          <button type="button" class="ctl ctl-play" aria-label="Reproducir">
-            <svg class="i-play" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="i-pause" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
-          </button>
-          <button type="button" class="ctl ctl-mute" aria-label="Silenciar">
-            <svg class="i-vol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>
-            <svg class="i-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>
-          </button>
-          <input type="range" class="volume" min="0" max="1" step="0.05" value="1" aria-label="Volumen">
-          <span class="time"><span class="t-cur">0:00</span> / <span class="t-dur">{{duracion .Video.Duration}}</span></span>
+<main class="watch-main">
+  <div class="stage">
+    <div class="player" id="player" tabindex="-1"
+         data-src="/media/{{.Video.ID}}/master.m3u8"
+         data-wm="{{.User.Username}} · {{.SessionCode}}">
+      <video id="video" playsinline webkit-playsinline preload="none" poster="/thumb/{{.Video.ID}}" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload noremoteplayback noplaybackrate"></video>
+      <div class="wm-grid" aria-hidden="true"></div>
+      <div class="wm" aria-hidden="true"></div>
+      <div class="tap-zone tap-left" aria-hidden="true"><span class="tap-bubble"><svg class="i"><use href="#i-back10"/></svg></span></div>
+      <div class="tap-zone tap-right" aria-hidden="true"><span class="tap-bubble"><svg class="i"><use href="#i-fwd10"/></svg></span></div>
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="player-error" role="alert" hidden></p>
+
+      <div class="center-controls">
+        <button type="button" class="ctl ctl-skip" data-skip="-10" aria-label="Retroceder 10 segundos"><svg class="i"><use href="#i-back10"/></svg></button>
+        <button type="button" class="big-play" aria-label="Reproducir">
+          <svg class="i i-play"><use href="#i-play"/></svg>
+          <svg class="i i-pause"><use href="#i-pause"/></svg>
+        </button>
+        <button type="button" class="ctl ctl-skip" data-skip="10" aria-label="Avanzar 10 segundos"><svg class="i"><use href="#i-fwd10"/></svg></button>
+      </div>
+
+      <div class="controls">
+        <div class="seekbar">
+          <div class="seek-track" aria-hidden="true"><span class="seek-buf"></span><span class="seek-fill"></span></div>
+          <input type="range" class="seek" min="0" max="1000" value="0" step="1" aria-label="Posición">
         </div>
-        <div class="controls-group">
-          <label class="visually-hidden" for="quality">Calidad</label>
-          <select id="quality" class="quality" hidden></select>
-          <button type="button" class="ctl ctl-fs" aria-label="Pantalla completa">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-          </button>
+        <div class="controls-row">
+          <div class="controls-group">
+            <button type="button" class="ctl ctl-play" aria-label="Reproducir">
+              <svg class="i i-play"><use href="#i-play"/></svg>
+              <svg class="i i-pause"><use href="#i-pause"/></svg>
+            </button>
+            <button type="button" class="ctl ctl-mute" aria-label="Silenciar">
+              <svg class="i i-vol"><use href="#i-vol"/></svg>
+              <svg class="i i-muted"><use href="#i-mute"/></svg>
+            </button>
+            <input type="range" class="volume" min="0" max="1" step="0.05" value="1" aria-label="Volumen">
+            <span class="time"><span class="t-cur">0:00</span><span class="t-sep"> / </span><span class="t-dur">{{duracion .Video.Duration}}</span></span>
+          </div>
+          <div class="controls-group">
+            <label class="quality-wrap" hidden>
+              <span class="visually-hidden">Calidad</span>
+              <svg class="i" aria-hidden="true"><use href="#i-hd"/></svg>
+              <select class="quality"></select>
+            </label>
+            <button type="button" class="ctl ctl-fs" aria-label="Pantalla completa">
+              <svg class="i i-fs-on"><use href="#i-fs"/></svg>
+              <svg class="i i-fs-off"><use href="#i-fs-exit"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <h1 class="video-title">{{.Video.Title}}</h1>
-  <p class="muted">{{fecha .Video.CreatedAt}}</p>
-  {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
+  <div class="wrap wrap-watch watch-body">
+    <section class="video-info">
+      <h1 class="video-title">{{.Video.Title}}</h1>
+      <div class="video-meta">
+        <span>{{fecha .Video.CreatedAt}}</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{duracion .Video.Duration}}</span>
+        {{if nuevo .Video.CreatedAt}}<span class="badge-new badge-inline">Nuevo</span>{{end}}
+      </div>
+      {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
+    </section>
+
+    {{if .More}}
+    <section class="more">
+      <h2>Más vídeos</h2>
+      <ul class="vlist vlist-compact" role="list">
+        {{range .More}}
+        <li>
+          <a class="vcard" href="/v/{{.ID}}">
+            <div class="thumb">
+              <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
+              <span class="badge-time">{{duracion .Duration}}</span>
+            </div>
+            <div class="vcard-body">
+              <div class="vcard-title">{{.Title}}</div>
+              <div class="vcard-meta">{{fecha .CreatedAt}}</div>
+            </div>
+          </a>
+        </li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+  </div>
 </main>
 {{end}}
 {{define "scripts"}}

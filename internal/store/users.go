@@ -16,6 +16,7 @@ type User struct {
 	Disabled   bool
 	CreatedAt  time.Time
 	LastSeenAt time.Time
+	Phone      string // WhatsApp del suscriptor, solo dígitos con prefijo de país (opcional)
 	hash       string
 }
 
@@ -31,13 +32,13 @@ func (u *User) HasAccess(now time.Time) bool {
 // tiempo de respuesta no revele si un nombre de usuario existe.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("contraseña-de-relleno"), bcrypt.DefaultCost)
 
-const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at`
+const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
 	var isAdmin, disabled int
 	var exp, created, seen int64
-	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen); err != nil {
+	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -135,6 +136,11 @@ func (s *Store) ExtendUser(id int64, months int) (*User, error) {
 
 func (s *Store) SetExpiry(id int64, t time.Time) error {
 	return s.execOne(`UPDATE users SET expires_at = ? WHERE id = ? AND is_admin = 0`, unix(t), id)
+}
+
+// SetPhone guarda el WhatsApp del suscriptor (vacío para quitarlo).
+func (s *Store) SetPhone(id int64, phone string) error {
+	return s.execOne(`UPDATE users SET phone = ? WHERE id = ? AND is_admin = 0`, phone, id)
 }
 
 func (s *Store) SetDisabled(id int64, disabled bool) error {

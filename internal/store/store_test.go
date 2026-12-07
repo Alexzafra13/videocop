@@ -135,3 +135,32 @@ func TestVideos(t *testing.T) {
 		t.Fatalf("lista = %+v", list)
 	}
 }
+
+// Una base de datos de la primera versión (sin la columna phone) se actualiza sola al abrirla.
+func TestMigrateAddsPhone(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "vieja.db")
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.db.Exec(`ALTER TABLE users DROP COLUMN phone`); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	st, err = Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	u, err := st.CreateUser("ana", "clave-ana-1", false, time.Now().AddDate(0, 1, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetPhone(u.ID, "34600111222"); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ = st.GetUser(u.ID); u.Phone != "34600111222" {
+		t.Fatalf("teléfono = %q", u.Phone)
+	}
+}

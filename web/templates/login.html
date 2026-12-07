@@ -1,27 +1,39 @@
-{{define "title"}}Iniciar sesión · {{.Site}}{{end}}
+{{define "title"}}Entrar · {{.Site}}{{end}}
+{{define "bodyclass"}}auth-page{{end}}
 {{define "content"}}
 <main class="auth">
+  <div class="auth-glow" aria-hidden="true"></div>
   <div class="auth-box">
-    <div class="brand auth-brand">{{.Site}}</div>
-    <h1>Iniciar sesión</h1>
-    <p class="muted">Accede con la cuenta que te he dado.</p>
+    <div class="auth-brand">{{template "brand" .Site}}</div>
+    <h1>Entra en tu cuenta</h1>
+    <p class="auth-lead">Usa el usuario y la contraseña que te he enviado.</p>
 
     {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
-    {{with .Notice}}<p class="alert" role="status">{{.}}</p>{{end}}
+    {{with .Notice}}<p class="alert alert-info" role="status">{{.}}</p>{{end}}
 
     <form method="post" action="/login" class="stack">
       <div class="field">
         <label for="username">Usuario</label>
-        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{.Username}}" autofocus>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required value="{{.Username}}" enterkeyhint="next">
       </div>
       <div class="field">
         <label for="password">Contraseña</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <div class="pw">
+          <input id="password" name="password" type="password" autocomplete="current-password" required enterkeyhint="go">
+          <button type="button" class="pw-toggle" data-toggle-pw="#password" aria-label="Mostrar contraseña" aria-pressed="false">
+            <svg class="i i-show" aria-hidden="true"><use href="#i-eye"/></svg>
+            <svg class="i i-hide" aria-hidden="true"><use href="#i-eye-off"/></svg>
+          </button>
+        </div>
       </div>
-      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Entrar</button>
     </form>
 
-    <p class="auth-foot">{{if .Contact}}{{.Contact}}{{else}}Si tu acceso ha caducado, escríbeme para renovarlo.{{end}}</p>
+    <div class="auth-foot">
+      <p>{{if .Contact}}{{.Contact}}{{else}}¿No tienes acceso o se te ha terminado? Escríbeme y lo activamos.{{end}}</p>
+      {{with .RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Escribir por WhatsApp</a>{{end}}
+    </div>
   </div>
+  <p class="auth-legal"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Acceso privado y cifrado</p>
 </main>
 {{end}}

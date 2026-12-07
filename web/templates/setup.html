@@ -1,9 +1,12 @@
 {{define "title"}}Configuración inicial{{end}}
+{{define "bodyclass"}}auth-page{{end}}
 {{define "content"}}
 <main class="auth">
+  <div class="auth-glow" aria-hidden="true"></div>
   <div class="auth-box">
+    <div class="auth-brand">{{template "brand" "Videocop"}}</div>
     <h1>Configuración inicial</h1>
-    <p class="muted">Solo se hace una vez. Crea tu cuenta de administrador para empezar.</p>
+    <p class="auth-lead">Solo se hace una vez. Pon nombre a tu web y crea tu cuenta de administrador.</p>
 
     {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
 
@@ -19,14 +22,20 @@
       </div>
       <div class="field">
         <label for="password">Contraseña</label>
-        <input id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
+        <div class="pw">
+          <input id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-toggle-pw="#password" aria-label="Mostrar contraseña" aria-pressed="false">
+            <svg class="i i-show" aria-hidden="true"><use href="#i-eye"/></svg>
+            <svg class="i i-hide" aria-hidden="true"><use href="#i-eye-off"/></svg>
+          </button>
+        </div>
         <span class="hint">Mínimo 10 caracteres.</span>
       </div>
       <div class="field">
         <label for="password2">Repite la contraseña</label>
         <input id="password2" name="password2" type="password" required minlength="10" autocomplete="new-password">
       </div>
-      <button type="submit" class="btn btn-primary btn-block">Empezar</button>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Empezar</button>
     </form>
   </div>
 </main>

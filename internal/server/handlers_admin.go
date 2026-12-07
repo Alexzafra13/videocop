@@ -31,6 +31,7 @@ var notices = map[string]string{
 	"guardado":      "Vídeo guardado.",
 	"reintentando":  "Vídeo en cola de nuevo.",
 	"video-borrado": "Vídeo eliminado.",
+	"whatsapp":      "WhatsApp guardado.",
 }
 
 type subscriberRow struct {
@@ -38,6 +39,7 @@ type subscriberRow struct {
 	Expired  bool
 	DaysLeft int
 	Soon     bool
+	Remind   string // enlace de WhatsApp para avisarle de que caduca o ha caducado
 }
 
 func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +55,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.store.Now()
 	rows := make([]subscriberRow, 0, len(users))
-	active, expired, disabled := 0, 0, 0
+	active, expired, disabled, soon := 0, 0, 0, 0
 	for _, u := range users {
 		row := subscriberRow{User: u}
 		switch {
@@ -66,6 +68,12 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			active++
 			row.DaysLeft = int(u.ExpiresAt.Sub(now).Hours()/24) + 1
 			row.Soon = row.DaysLeft <= 7
+			if row.Soon {
+				soon++
+			}
+		}
+		if !u.Disabled && (row.Soon || row.Expired) {
+			row.Remind = s.reminderLink(u, now)
 		}
 		rows = append(rows, row)
 	}
@@ -76,6 +84,10 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "admin.html", http.StatusOK, map[string]any{
 		"Subscribers":     rows,
 		"Summary":         summary,
+		"Active":          active,
+		"ExpiredCount":    expired,
+		"SoonCount":       soon,
+		"DisabledCount":   disabled,
 		"Videos":          videos,
 		"Notice":          notices[r.URL.Query().Get("ok")],
 		"SuggestPassword": generatePassword(),
@@ -101,9 +113,12 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	username := strings.TrimSpace(r.PostFormValue("username"))
 	password := strings.TrimSpace(r.PostFormValue("password"))
 	months, _ := strconv.Atoi(r.PostFormValue("months"))
+	phone, phoneOK := normalizePhone(r.PostFormValue("phone"))
 
 	var problem string
 	switch {
+	case !phoneOK:
+		problem = "El WhatsApp no es válido. Escríbelo con el prefijo del país, por ejemplo +34 600 123 456, o déjalo vacío."
 	case !usernameRe.MatchString(username):
 		problem = "El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo."
 	case utf8.RuneCountInString(password) < 8:
@@ -120,6 +135,13 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		} else {
+			if phone != "" {
+				if err := s.store.SetPhone(u.ID, phone); err != nil {
+					s.serverError(w, r, err)
+					return
+				}
+				u.Phone = phone
+			}
 			s.renderCredentials(w, r, "Cuenta creada", u, password)
 			return
 		}
@@ -128,12 +150,32 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderCredentials(w http.ResponseWriter, r *http.Request, title string, u *store.User, password string) {
+	loginURL := s.baseURL(r) + "/login"
 	s.render(w, r, "credentials.html", http.StatusOK, map[string]any{
-		"Heading":  title,
-		"Account":  u,
-		"Password": password,
-		"LoginURL": s.baseURL(r) + "/login",
+		"Heading":    title,
+		"Account":    u,
+		"Password":   password,
+		"LoginURL":   loginURL,
+		"SendLink":   s.credentialsLink(u, password, loginURL),
+		"PhoneLabel": prettyPhone(u.Phone),
 	})
+}
+
+func (s *Server) handleSetPhone(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userFromPath(w, r)
+	if !ok {
+		return
+	}
+	phone, valid := normalizePhone(r.PostFormValue("phone"))
+	if !valid {
+		s.renderError(w, r, http.StatusBadRequest, "El WhatsApp no es válido. Escríbelo con el prefijo del país, por ejemplo +34 600 123 456, o déjalo vacío para quitarlo.")
+		return
+	}
+	if err := s.store.SetPhone(u.ID, phone); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin?ok=whatsapp#cuentas")
 }
 
 func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {

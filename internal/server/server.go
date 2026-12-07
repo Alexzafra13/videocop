@@ -34,10 +34,12 @@ type Server struct {
 	staticVer   string
 	limiter     *limiter
 	userLimiter *limiter
+	segLimiter  *segLimiter
 
 	// Ajustes editables desde el panel (se guardan en la base de datos).
 	siteName atomic.Value // string
 	contact  atomic.Value // string
+	whatsapp atomic.Value // string: número del creador para renovar, solo dígitos
 
 	// Asistente del primer arranque: activo mientras no exista ningún administrador.
 	needsSetup atomic.Bool
@@ -47,7 +49,8 @@ type Server struct {
 const defaultSiteName = "Mi plataforma"
 
 func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logger) (*Server, error) {
-	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute), userLimiter: newLimiter(30, 15*time.Minute)}
+	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute), userLimiter: newLimiter(30, 15*time.Minute),
+		segLimiter: newSegLimiter(60, time.Second)}
 	var err error
 	s.staticFS, err = fs.Sub(web.FS, "static")
 	if err != nil {
@@ -66,6 +69,7 @@ func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logg
 	}
 	s.siteName.Store(st.GetSetting("site_name", def))
 	s.contact.Store(st.GetSetting("contact", ""))
+	s.whatsapp.Store(st.GetSetting("whatsapp", ""))
 	n, err := st.CountAdmins()
 	if err != nil {
 		return nil, err
@@ -84,6 +88,10 @@ func (s *Server) Handler() http.Handler {
 		w.Write([]byte("User-agent: *\nDisallow: /\n"))
 	})
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.staticHandler()))
+	mux.HandleFunc("GET /manifest.webmanifest", s.handleManifest)
+	mux.HandleFunc("GET /icon-192.png", s.iconHandler(192))
+	mux.HandleFunc("GET /icon-512.png", s.iconHandler(512))
+	mux.HandleFunc("GET /apple-touch-icon.png", s.iconHandler(180))
 
 	// Primer arranque
 	mux.HandleFunc("GET /setup", s.handleSetupPage)
@@ -111,6 +119,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/users/{id}/password", s.requireAdmin(s.handleResetPassword))
 	mux.HandleFunc("POST /admin/users/{id}/logout", s.requireAdmin(s.handleLogoutUser))
 	mux.HandleFunc("POST /admin/users/{id}/delete", s.requireAdmin(s.handleDeleteUser))
+	mux.HandleFunc("POST /admin/users/{id}/phone", s.requireAdmin(s.handleSetPhone))
 	mux.HandleFunc("POST /admin/videos", s.requireAdminUpload(s.handleUpload))
 	mux.HandleFunc("GET /admin/videos/{id}", s.requireAdmin(s.handleEditVideoPage))
 	mux.HandleFunc("POST /admin/videos/{id}", s.requireAdmin(s.handleEditVideo))
@@ -131,6 +140,7 @@ func (s *Server) RunCleanup(ctx context.Context) {
 		s.store.CleanupSessions(s.cfg.SessionTTL)
 		s.limiter.cleanup()
 		s.userLimiter.cleanup()
+		s.segLimiter.cleanup()
 		select {
 		case <-ctx.Done():
 			return
@@ -153,7 +163,7 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Robots-Tag", "noindex, nofollow, noarchive")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=(), picture-in-picture=()")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		if s.isHTTPS(r) {
 			// Solo tienen efecto por HTTPS (por HTTP el navegador las ignora con avisos).
@@ -290,8 +300,9 @@ func (s *Server) baseURL(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
-func (s *Server) site() string        { return s.siteName.Load().(string) }
-func (s *Server) contactNote() string { return s.contact.Load().(string) }
+func (s *Server) site() string           { return s.siteName.Load().(string) }
+func (s *Server) contactNote() string    { return s.contact.Load().(string) }
+func (s *Server) whatsappNumber() string { return s.whatsapp.Load().(string) }
 
 func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
 	s.log.Error("error interno", "path", r.URL.Path, "err", err)

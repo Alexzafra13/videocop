@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS users (
 	expires_at    INTEGER NOT NULL DEFAULT 0,
 	disabled      INTEGER NOT NULL DEFAULT 0,
 	created_at    INTEGER NOT NULL,
-	last_seen_at  INTEGER NOT NULL DEFAULT 0
+	last_seen_at  INTEGER NOT NULL DEFAULT 0,
+	phone         TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (
 	token_hash   TEXT PRIMARY KEY,
@@ -87,7 +88,34 @@ CREATE TABLE IF NOT EXISTS settings (
 `
 
 func (s *Store) migrate() error {
-	_, err := s.db.Exec(schema)
+	if _, err := s.db.Exec(schema); err != nil {
+		return err
+	}
+	// Columnas añadidas después de la primera versión (bases de datos existentes).
+	return s.addColumn("users", "phone", "TEXT NOT NULL DEFAULT ''")
+}
+
+// addColumn añade una columna si la tabla todavía no la tiene.
+func (s *Store) addColumn(table, column, def string) error {
+	rows, err := s.db.Query(`SELECT name FROM pragma_table_info(?)`, table)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+	_, err = s.db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + def)
 	return err
 }
 

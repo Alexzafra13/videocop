@@ -139,6 +139,11 @@ func (s *Server) requireMedia(h http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, "No autorizado", http.StatusForbidden)
 			return
 		}
+		// Solo se sirven al reproductor y a la galería, no abiertos como página.
+		if navigatedDirectly(r) {
+			http.Error(w, "No disponible", http.StatusForbidden)
+			return
+		}
 		h(w, r)
 	}
 }

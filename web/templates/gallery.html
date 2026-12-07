@@ -1,35 +1,67 @@
 {{define "title"}}Vídeos · {{.Site}}{{end}}
 {{define "content"}}
-<main class="wrap page">
-  <div class="page-head">
-    <h1>Vídeos <span class="count">{{len .Videos}}</span></h1>
-    {{if .Videos}}
-    <form method="get" action="/" class="sort">
-      <label for="orden">Ordenar</label>
-      <select id="orden" name="orden" data-autosubmit>
-        <option value="" {{if not .Oldest}}selected{{end}}>Más recientes</option>
-        <option value="antiguos" {{if .Oldest}}selected{{end}}>Más antiguos</option>
-      </select>
-      <noscript><button type="submit" class="btn btn-small">Aplicar</button></noscript>
-    </form>
-    {{end}}
-  </div>
+<main class="wrap page gallery">
+  {{if .User}}{{if not .User.IsAdmin}}{{if .ExpiresSoon}}
+  <aside class="renew" role="status">
+    <span class="renew-icon" aria-hidden="true"><svg class="i"><use href="#i-clock"/></svg></span>
+    <div class="renew-text">
+      <strong>{{if eq .DaysLeft 1}}Tu acceso termina hoy o mañana{{else}}Tu acceso termina en {{.DaysLeft}} días{{end}}</strong>
+      <span>Hasta el {{fecha .User.ExpiresAt}}. Renuévalo para no perderte nada.</span>
+    </div>
+    {{with .RenewURL}}<a class="btn btn-wa btn-small" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar</a>{{end}}
+  </aside>
+  {{end}}{{end}}{{end}}
+
+  {{with .Featured}}
+  <a class="hero" href="/v/{{.ID}}">
+    <div class="hero-media">
+      <img src="/thumb/{{.ID}}" alt="" draggable="false" fetchpriority="high">
+    </div>
+    <div class="hero-body">
+      <span class="eyebrow">{{if nuevo .CreatedAt}}Nuevo{{else}}Lo último{{end}}</span>
+      <h1 class="hero-title">{{.Title}}</h1>
+      <div class="hero-meta">
+        <span class="play-chip"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Ver ahora</span>
+        <span class="meta">{{duracion .Duration}} · {{fecha .CreatedAt}}</span>
+      </div>
+    </div>
+  </a>
+  {{end}}
 
   {{if .Videos}}
-  <div class="grid">
-    {{range .Videos}}
-    <a class="card" href="/v/{{.ID}}">
-      <div class="thumb">
-        <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
-        <span class="badge-time">{{duracion .Duration}}</span>
-      </div>
-      <div class="card-title">{{.Title}}</div>
-      <div class="card-meta">{{fecha .CreatedAt}}</div>
-    </a>
-    {{end}}
+  <div class="section-bar">
+    <h2>{{if .Featured}}Todos los vídeos{{else}}Vídeos{{end}} <span class="count">{{len .Videos}}</span></h2>
+    <nav class="segmented" aria-label="Orden">
+      <a href="/" {{if not .Oldest}}class="on" aria-current="true"{{end}}>Recientes</a>
+      <a href="/?orden=antiguos" {{if .Oldest}}class="on" aria-current="true"{{end}}>Antiguos</a>
+    </nav>
   </div>
+
+  {{if .Rest}}
+  <ul class="vlist" role="list">
+    {{range .Rest}}
+    <li>
+      <a class="vcard" href="/v/{{.ID}}">
+        <div class="thumb">
+          <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
+          <span class="badge-time">{{duracion .Duration}}</span>
+          {{if nuevo .CreatedAt}}<span class="badge-new">Nuevo</span>{{end}}
+        </div>
+        <div class="vcard-body">
+          <div class="vcard-title">{{.Title}}</div>
+          <div class="vcard-meta">{{fecha .CreatedAt}}</div>
+        </div>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{end}}
   {{else}}
-  <p class="empty">Todavía no hay vídeos publicados.</p>
+  <div class="empty-state">
+    <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+    <h1>Muy pronto habrá vídeos aquí</h1>
+    <p class="muted">Todavía no se ha publicado nada. Vuelve en unos días.</p>
+  </div>
   {{end}}
 </main>
 {{end}}

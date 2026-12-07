@@ -12,7 +12,8 @@ func (s *Server) setupGate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.needsSetup.Load() {
 			p := r.URL.Path
-			if p != "/setup" && p != "/healthz" && p != "/robots.txt" && !strings.HasPrefix(p, "/static/") {
+			if p != "/setup" && p != "/healthz" && p != "/robots.txt" && p != "/manifest.webmanifest" &&
+				!strings.HasPrefix(p, "/static/") && !strings.HasPrefix(p, "/icon-") && p != "/apple-touch-icon.png" {
 				if r.Method == http.MethodGet || r.Method == http.MethodHead {
 					redirect(w, r, "/setup")
 				} else {
@@ -91,23 +92,41 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "settings.html", http.StatusOK, map[string]any{
-		"SiteValue":    s.site(),
-		"ContactValue": s.contactNote(),
-		"Saved":        r.URL.Query().Has("ok"),
+		"SiteValue":     s.site(),
+		"ContactValue":  s.contactNote(),
+		"WhatsAppValue": prettyPhone(s.whatsappNumber()),
+		"Saved":         r.URL.Query().Has("ok"),
 	})
 }
 
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	site := strings.TrimSpace(r.PostFormValue("site"))
 	contact := strings.TrimSpace(r.PostFormValue("contact"))
-	if site == "" || utf8.RuneCountInString(site) > 60 || utf8.RuneCountInString(contact) > 300 {
+	waRaw := r.PostFormValue("whatsapp")
+	wa, waOK := normalizePhone(waRaw)
+	var problem string
+	switch {
+	case site == "" || utf8.RuneCountInString(site) > 60:
+		problem = "El nombre de la web es obligatorio (máximo 60 caracteres)."
+	case utf8.RuneCountInString(contact) > 300:
+		problem = "El mensaje de contacto admite hasta 300 caracteres."
+	case !waOK:
+		problem = "El número de WhatsApp no es válido. Escríbelo con el prefijo del país, por ejemplo +34 600 123 456."
+	}
+	if problem != "" {
 		s.render(w, r, "settings.html", http.StatusBadRequest, map[string]any{
-			"Error":        "El nombre es obligatorio (máx. 60 caracteres) y el mensaje de contacto admite hasta 300.",
-			"SiteValue":    site,
-			"ContactValue": contact,
+			"Error":         problem,
+			"SiteValue":     site,
+			"ContactValue":  contact,
+			"WhatsAppValue": waRaw,
 		})
 		return
 	}
+	if err := s.store.SetSetting("whatsapp", wa); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.whatsapp.Store(wa)
 	if err := s.store.SetSetting("site_name", site); err != nil {
 		s.serverError(w, r, err)
 		return

@@ -1,0 +1,52 @@
+# Guía para suscriptores
+
+← [Volver al índice](../README.md)
+
+Texto pensado para copiar y enviar por WhatsApp a quien se da de alta. Cambia `tuweb.com` por tu dirección.
+
+---
+
+**Cómo entrar**
+
+1. Abre **tuweb.com** en el navegador del móvil (Safari en iPhone, Chrome en Android).
+2. Escribe el usuario y la contraseña que te he enviado. Con el ojo 👁 puedes ver lo que escribes.
+3. Listo. Arriba tienes siempre el vídeo más nuevo.
+
+**Instálala como una app** (recomendado)
+
+- **iPhone:** en Safari, toca el botón de compartir ⬆️ → **Añadir a pantalla de inicio**.
+- **Android:** en Chrome, toca ⋮ → **Instalar aplicación** o **Añadir a pantalla de inicio**.
+
+Se abre a pantalla completa, sin la barra del navegador, y no tendrás que buscar el enlace.
+
+**Ver los vídeos**
+
+- Toca el vídeo para mostrar u ocultar los controles.
+- **Doble toque** a la izquierda o a la derecha: retrocede o avanza 10 segundos.
+- El botón de las cuatro esquinas pone la pantalla completa; gira el móvil para verlo en horizontal.
+- La calidad se ajusta sola a tu conexión. Si va a saltos, elige una más baja en el menú **Auto**.
+- Si sales a mitad, al volver sigue donde lo dejaste.
+
+**Tu cuenta**
+
+Toca el círculo con tu inicial (arriba a la derecha) para ver hasta cuándo tienes acceso, renovar por WhatsApp o cerrar sesión. Cuando te queden 7 días o menos verás un aviso.
+
+**Ten en cuenta**
+
+- La cuenta es personal y solo funciona en **un dispositivo a la vez**: si entras en otro, se cierra en el anterior.
+- El vídeo se pausa y se tapa si cambias de app o de ventana. Vuelve y dale a reproducir.
+- Los vídeos llevan una marca de agua con tu usuario. No se pueden descargar ni compartir.
+
+**Si algo falla**
+
+- *«Usuario o contraseña incorrectos»*: revisa mayúsculas y espacios, o pídeme una contraseña nueva.
+- *«Tu sesión se ha cerrado»*: has entrado desde otro dispositivo. Vuelve a entrar.
+- *«Tu acceso ha caducado»*: escríbeme con el botón de WhatsApp y lo renovamos.
+- El vídeo no carga: recarga la página y comprueba la conexión. Usa un navegador actualizado (Safari, Chrome, Firefox o Edge).
+
+---
+
+## Notas para ti
+
+- El móvil es la forma principal de uso y la web está diseñada para él; en ordenador funciona igual, con atajos de teclado (espacio para pausar, ← → para saltar 5 s, J/L para 10 s, F pantalla completa, M silencio).
+- Para instalarla como app hace falta que la web vaya por HTTPS (ver [instalación](instalacion.md)).

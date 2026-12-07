@@ -1,182 +1,226 @@
-{{define "title"}}Administración · {{.Site}}{{end}}
+{{define "title"}}Panel · {{.Site}}{{end}}
 {{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
 {{define "content"}}
 <main class="wrap page admin">
-  {{with .Notice}}<p class="alert alert-ok" role="status">{{.}}</p>{{end}}
+  {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
+
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><span class="stat-n">{{.Active}}</span><span class="stat-l">Activas</span></div>
+    <div class="stat{{if .SoonCount}} stat-warn{{end}}" role="listitem"><span class="stat-n">{{.SoonCount}}</span><span class="stat-l">Caducan en 7 días</span></div>
+    <div class="stat" role="listitem"><span class="stat-n">{{.ExpiredCount}}</span><span class="stat-l">Caducadas</span></div>
+    <div class="stat" role="listitem"><span class="stat-n">{{len .Videos}}</span><span class="stat-l">Vídeos</span></div>
+  </div>
 
   <section id="cuentas" class="section">
-    <div class="section-head">
+    <div class="section-bar">
       <div>
         <h1>Cuentas</h1>
-        <p class="muted">{{.Summary}}</p>
+        <p class="muted small">{{.Summary}}</p>
       </div>
-      <details class="disclosure">
-        <summary class="btn btn-primary">Nueva cuenta</summary>
-        <form method="post" action="/admin/users" class="panel form-row">
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <div class="field grow">
-            <label for="nu">Usuario</label>
-            <input id="nu" name="username" type="text" required pattern="[a-zA-Z0-9._\-]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false">
-          </div>
-          <div class="field grow">
-            <label for="np">Contraseña</label>
-            <input id="np" name="password" type="text" required minlength="8" value="{{.SuggestPassword}}" autocomplete="off" class="mono">
-          </div>
-          <div class="field">
-            <label for="nm">Acceso</label>
-            <select id="nm" name="months">
-              <option value="1">1 mes</option>
-              <option value="3">3 meses</option>
-              <option value="6">6 meses</option>
-              <option value="12">12 meses</option>
-            </select>
-          </div>
-          <button type="submit" class="btn">Crear</button>
-        </form>
+      <details class="sheet sheet-form">
+        <summary class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nueva cuenta</summary>
+        <div class="sheet-panel" role="dialog" aria-label="Nueva cuenta">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <h2 class="sheet-title">Nueva cuenta</h2>
+          <form method="post" action="/admin/users" class="stack">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="field">
+              <label for="nu">Usuario</label>
+              <input id="nu" name="username" type="text" required pattern="[a-zA-Z0-9._\-]{3,32}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="por ejemplo, laura23">
+            </div>
+            <div class="field">
+              <label for="np">Contraseña</label>
+              <input id="np" name="password" type="text" required minlength="8" value="{{.SuggestPassword}}" autocomplete="off" autocapitalize="none" spellcheck="false" class="mono">
+              <span class="hint">Generada al azar. Puedes cambiarla.</span>
+            </div>
+            <div class="field">
+              <label for="nph">WhatsApp <span class="opt-label">opcional</span></label>
+              <input id="nph" name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="+34 600 123 456">
+              <span class="hint">Para enviarle los datos y los avisos de renovación con un toque.</span>
+            </div>
+            <fieldset class="field">
+              <legend>Acceso</legend>
+              <div class="choice">
+                <label><input type="radio" name="months" value="1" checked><span>1 mes</span></label>
+                <label><input type="radio" name="months" value="3"><span>3 meses</span></label>
+                <label><input type="radio" name="months" value="6"><span>6 meses</span></label>
+                <label><input type="radio" name="months" value="12"><span>12 meses</span></label>
+              </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Crear cuenta</button>
+          </form>
+        </div>
       </details>
     </div>
 
     {{if .Subscribers}}
-    <div class="table-box">
-      <table>
-        <thead>
-          <tr><th>Usuario</th><th>Acceso hasta</th><th class="opt">Última conexión</th><th class="right">Acciones</th></tr>
-        </thead>
-        <tbody>
-          {{range .Subscribers}}
-          <tr>
-            <td class="strong">{{.Username}}</td>
-            <td>
-              {{if .Disabled}}<span class="dim">{{fecha .ExpiresAt}}</span> <span class="tag">Desactivada</span>
-              {{else if .Expired}}<span class="dim">{{fecha .ExpiresAt}}</span> <span class="tag tag-accent">Caducada</span>
-              {{else}}{{fecha .ExpiresAt}}{{if .Soon}} <span class="tag tag-accent">{{if eq .DaysLeft 1}}hoy o mañana{{else}}en {{.DaysLeft}} días{{end}}</span>{{end}}{{end}}
-            </td>
-            <td class="dim opt">{{hace .LastSeenAt}}</td>
-            <td class="right actions">
-              <form method="post" action="/admin/users/{{.ID}}/extend" class="inline">
+    <ul class="rows" role="list">
+      {{range .Subscribers}}
+      <li class="acc{{if .Disabled}} is-off{{else if .Expired}} is-expired{{else if .Soon}} is-soon{{end}}">
+        <span class="avatar" aria-hidden="true">{{inicial .Username}}</span>
+        <div class="acc-main">
+          <div class="acc-name">{{.Username}}
+            {{if .Disabled}}<span class="tag">Desactivada</span>
+            {{else if .Expired}}<span class="tag tag-accent">Caducada</span>
+            {{else if .Soon}}<span class="tag tag-warn">{{if eq .DaysLeft 1}}Hoy o mañana{{else}}{{.DaysLeft}} días{{end}}</span>{{end}}
+          </div>
+          <div class="acc-sub">
+            <span>Hasta {{fecha .ExpiresAt}}</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>{{hace .LastSeenAt}}</span>
+            {{with .Phone}}<span class="wa-mini">{{template "wa-icon"}}{{telefono .}}</span>{{end}}
+          </div>
+        </div>
+        <div class="acc-actions">
+          {{with .Remind}}<a class="icon-btn icon-btn-wa" href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="Avisar por WhatsApp" title="Avisar por WhatsApp">{{template "wa-icon"}}</a>{{end}}
+          <form method="post" action="/admin/users/{{.ID}}/extend" class="inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <input type="hidden" name="months" value="1">
+            <button type="submit" class="btn btn-small">+1 mes</button>
+          </form>
+          <details class="sheet menu">
+            <summary class="icon-btn" aria-label="Más acciones para {{.Username}}" title="Más acciones"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+            <div class="sheet-panel" role="dialog" aria-label="Acciones para {{.Username}}">
+              <div class="sheet-grip" aria-hidden="true"></div>
+              <div class="sheet-title">{{.Username}}</div>
+              <div class="menu-grid">
+                <form method="post" action="/admin/users/{{.ID}}/extend">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="months" value="3">
+                  <button type="submit" class="menu-item">+3 meses</button>
+                </form>
+                <form method="post" action="/admin/users/{{.ID}}/extend">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="months" value="6">
+                  <button type="submit" class="menu-item">+6 meses</button>
+                </form>
+              </div>
+              <form method="post" action="/admin/users/{{.ID}}/expiry" class="menu-field">
                 <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                <input type="hidden" name="months" value="1">
-                <button type="submit" class="btn btn-small">+1 mes</button>
-              </form>
-              <details class="menu">
-                <summary class="btn btn-small btn-ghost" aria-label="Más acciones para {{.Username}}">Más</summary>
-                <div class="menu-body">
-                  <form method="post" action="/admin/users/{{.ID}}/extend">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <input type="hidden" name="months" value="3">
-                    <button type="submit" class="menu-item">+3 meses</button>
-                  </form>
-                  <form method="post" action="/admin/users/{{.ID}}/expiry" class="menu-date">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <label for="d{{.ID}}">Acceso hasta el</label>
-                    <div class="menu-date-row">
-                      <input id="d{{.ID}}" type="date" name="date" value="{{fechaISO .ExpiresAt}}" required>
-                      <button type="submit" class="btn btn-small">Guardar</button>
-                    </div>
-                  </form>
-                  <form method="post" action="/admin/users/{{.ID}}/password" data-confirm="¿Generar una contraseña nueva para {{.Username}}? La actual dejará de funcionar.">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <button type="submit" class="menu-item">Nueva contraseña</button>
-                  </form>
-                  <form method="post" action="/admin/users/{{.ID}}/logout">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <button type="submit" class="menu-item">Cerrar su sesión</button>
-                  </form>
-                  {{if .Disabled}}
-                  <form method="post" action="/admin/users/{{.ID}}/enable">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <button type="submit" class="menu-item">Activar cuenta</button>
-                  </form>
-                  {{else}}
-                  <form method="post" action="/admin/users/{{.ID}}/disable">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <button type="submit" class="menu-item">Desactivar cuenta</button>
-                  </form>
-                  {{end}}
-                  <form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="¿Eliminar la cuenta {{.Username}}? No se puede deshacer.">
-                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                    <button type="submit" class="menu-item danger">Eliminar cuenta</button>
-                  </form>
+                <label for="d{{.ID}}">Acceso hasta el</label>
+                <div class="menu-field-row">
+                  <input id="d{{.ID}}" type="date" name="date" value="{{fechaISO .ExpiresAt}}" required>
+                  <button type="submit" class="btn btn-small">Guardar</button>
                 </div>
-              </details>
-            </td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
+              </form>
+              <form method="post" action="/admin/users/{{.ID}}/phone" class="menu-field">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <label for="p{{.ID}}">WhatsApp</label>
+                <div class="menu-field-row">
+                  <input id="p{{.ID}}" type="tel" inputmode="tel" name="phone" value="{{telefono .Phone}}" placeholder="+34 600 123 456" autocomplete="off">
+                  <button type="submit" class="btn btn-small">Guardar</button>
+                </div>
+              </form>
+              {{with .Remind}}<a class="menu-item menu-wa" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Avisar de la renovación</a>{{end}}
+              <form method="post" action="/admin/users/{{.ID}}/password" data-confirm="¿Generar una contraseña nueva para {{.Username}}? La actual dejará de funcionar.">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Nueva contraseña</button>
+              </form>
+              <form method="post" action="/admin/users/{{.ID}}/logout">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Cerrar su sesión</button>
+              </form>
+              {{if .Disabled}}
+              <form method="post" action="/admin/users/{{.ID}}/enable">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Activar cuenta</button>
+              </form>
+              {{else}}
+              <form method="post" action="/admin/users/{{.ID}}/disable">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Desactivar cuenta</button>
+              </form>
+              {{end}}
+              <form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="¿Eliminar la cuenta {{.Username}}? No se puede deshacer.">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item danger">Eliminar cuenta</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </li>
+      {{end}}
+    </ul>
     {{else}}
-    <p class="empty">Aún no hay cuentas. Crea la primera con «Nueva cuenta».</p>
+    <div class="empty-state small">
+      <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-users"/></svg></span>
+      <p class="muted">Aún no hay cuentas. Crea la primera con «Nueva cuenta».</p>
+    </div>
     {{end}}
   </section>
 
   <section id="videos" class="section">
-    <div class="section-head">
+    <div class="section-bar">
       <h2>Vídeos</h2>
-      <details class="disclosure" id="upload-box">
-        <summary class="btn">Subir vídeo</summary>
-        <form method="post" action="/admin/videos" enctype="multipart/form-data" class="panel stack" id="upload-form" data-csrf="{{.CSRF}}">
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <div class="field">
-            <label for="vt">Título</label>
-            <input id="vt" name="title" type="text" maxlength="200" placeholder="Si lo dejas vacío se usa el nombre del archivo">
-          </div>
-          <div class="field">
-            <label for="vd">Descripción <span class="dim">(opcional)</span></label>
-            <textarea id="vd" name="description" rows="3" maxlength="5000"></textarea>
-          </div>
-          <div class="field">
-            <label for="vf">Archivo</label>
-            <input id="vf" name="file" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.avi" required>
-            <span class="hint">Máximo {{printf "%.0f" .MaxUploadGB}} GB. Se convierte automáticamente a HLS cifrado en varias calidades.</span>
-          </div>
-          <div class="upload-progress" hidden>
-            <progress max="100" value="0"></progress>
-            <span class="upload-progress-text">0 %</span>
-          </div>
-          <p class="alert alert-error upload-error" role="alert" hidden></p>
-          <div><button type="submit" class="btn btn-primary">Subir</button></div>
-        </form>
+      <details class="sheet sheet-form" id="upload-box">
+        <summary class="btn"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Subir vídeo</summary>
+        <div class="sheet-panel" role="dialog" aria-label="Subir vídeo">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <h2 class="sheet-title">Subir vídeo</h2>
+          <form method="post" action="/admin/videos" enctype="multipart/form-data" class="stack" id="upload-form" data-csrf="{{.CSRF}}">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <label class="drop" for="vf">
+              <svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>
+              <span class="drop-title">Elige el archivo de vídeo</span>
+              <span class="drop-name hint">MP4, MOV, MKV… máximo {{printf "%.0f" .MaxUploadGB}} GB</span>
+              <input id="vf" name="file" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.avi" required>
+            </label>
+            <div class="field">
+              <label for="vt">Título</label>
+              <input id="vt" name="title" type="text" maxlength="200" placeholder="Si lo dejas vacío se usa el nombre del archivo">
+            </div>
+            <div class="field">
+              <label for="vd">Descripción <span class="opt-label">opcional</span></label>
+              <textarea id="vd" name="description" rows="3" maxlength="5000"></textarea>
+            </div>
+            <div class="upload-progress" hidden>
+              <progress max="100" value="0"></progress>
+              <span class="upload-progress-text">0 %</span>
+            </div>
+            <p class="alert alert-error upload-error" role="alert" hidden></p>
+            <p class="hint">Se convierte sola a vídeo cifrado en varias calidades. Puedes seguir usando el panel mientras tanto.</p>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Subir</button>
+          </form>
+        </div>
       </details>
     </div>
 
     {{if .Videos}}
-    <div class="table-box">
-      <table>
-        <thead>
-          <tr><th>Título</th><th class="opt">Duración</th><th>Estado</th><th class="right">Acciones</th></tr>
-        </thead>
-        <tbody>
-          {{range .Videos}}
-          <tr data-video="{{.ID}}" data-status="{{.Status}}">
-            <td class="strong">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</td>
-            <td class="dim num opt">{{duracion .Duration}}</td>
-            <td class="dim">
-              {{if eq .Status "ready"}}Publicado · {{fecha .CreatedAt}}
-              {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>
-              {{else if eq .Status "queued"}}En cola
-              {{else}}<span class="processing"><progress max="100" value="{{.Progress}}"></progress> <span class="pct">Procesando {{.Progress}} %</span></span>{{end}}
-            </td>
-            <td class="right actions">
-              {{if eq .Status "failed"}}
-              <form method="post" action="/admin/videos/{{.ID}}/retry" class="inline">
-                <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                <button type="submit" class="btn btn-small">Reintentar</button>
-              </form>
-              {{end}}
-              <a class="btn btn-small" href="/admin/videos/{{.ID}}">Editar</a>
-              <form method="post" action="/admin/videos/{{.ID}}/delete" class="inline" data-confirm="¿Eliminar «{{.Title}}»? Se borrarán todos sus archivos.">
-                <input type="hidden" name="csrf" value="{{$.CSRF}}">
-                <button type="submit" class="btn btn-small btn-ghost">Eliminar</button>
-              </form>
-            </td>
-          </tr>
+    <ul class="rows" role="list">
+      {{range .Videos}}
+      <li class="vrow" data-video="{{.ID}}" data-status="{{.Status}}">
+        <div class="vrow-thumb">{{if .Ready}}<img src="/thumb/{{.ID}}" alt="" loading="lazy">{{else}}<svg class="i" aria-hidden="true"><use href="#i-film"/></svg>{{end}}</div>
+        <div class="acc-main">
+          <div class="acc-name">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
+          <div class="acc-sub">
+            {{if eq .Status "ready"}}<span>{{duracion .Duration}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>
+            {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>
+            {{else if eq .Status "queued"}}<span class="tag">En cola</span>
+            {{else}}<span class="processing"><progress max="100" value="{{.Progress}}"></progress> <span class="pct">Procesando {{.Progress}} %</span></span>{{end}}
+          </div>
+        </div>
+        <div class="acc-actions">
+          {{if eq .Status "failed"}}
+          <form method="post" action="/admin/videos/{{.ID}}/retry" class="inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="btn btn-small">Reintentar</button>
+          </form>
           {{end}}
-        </tbody>
-      </table>
-    </div>
+          <a class="icon-btn" href="/admin/videos/{{.ID}}" aria-label="Editar «{{.Title}}»" title="Editar"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg></a>
+          <form method="post" action="/admin/videos/{{.ID}}/delete" class="inline" data-confirm="¿Eliminar «{{.Title}}»? Se borrarán todos sus archivos.">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="icon-btn icon-btn-danger" aria-label="Eliminar «{{.Title}}»" title="Eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+          </form>
+        </div>
+      </li>
+      {{end}}
+    </ul>
     {{else}}
-    <p class="empty">Aún no has subido vídeos.</p>
+    <div class="empty-state small">
+      <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+      <p class="muted">Aún no has subido vídeos.</p>
+    </div>
     {{end}}
   </section>
 </main>

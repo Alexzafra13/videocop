@@ -1,0 +1,60 @@
+# Desarrollo
+
+← [Volver al índice](../README.md)
+
+Necesitas Go 1.24+ y FFmpeg.
+
+```bash
+go test ./...      # incluye una conversión real con FFmpeg
+DATA_DIR=./data go run ./cmd/plataforma
+# → http://localhost:9098
+```
+
+## Estructura
+
+```
+cmd/plataforma/      arranque y órdenes (reset-admin, backup)
+internal/config/     configuración desde variables de entorno
+internal/store/      base de datos SQLite (cuentas, sesiones, vídeos, ajustes) y migraciones
+internal/transcode/  conversión a HLS cifrado con FFmpeg (cola, progreso, miniaturas)
+internal/server/     web: sesiones, seguridad, galería, reproductor, panel, WhatsApp, modo app
+web/templates/       plantillas HTML (base.html define cabeceras, iconos y la marca)
+web/static/          app.css, app.js (formularios y hojas), player.js, protect.js, hls.js y fuentes
+```
+
+Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo binario más FFmpeg.
+
+## Principios de la interfaz
+
+- **Primero el móvil.** Por debajo de 720 px los menús y formularios se abren como hojas inferiores, la galería pasa a destacado a todo el ancho más lista compacta, el reproductor va de borde a borde y fijo arriba, y el panel usa barra de navegación inferior.
+- **Sin dependencias de interfaz ni JavaScript en línea**: la CSP es `script-src 'self'; style-src 'self'`. Los estilos dinámicos se aplican desde JS con CSSOM (`el.style`).
+- Funciona sin JavaScript para todo excepto reproducir: los menús son `<details>` y los formularios, envíos normales.
+- Colores y medidas en variables CSS al principio de `app.css`.
+
+## Rutas
+
+| Ruta | Quién | Qué |
+|---|---|---|
+| `GET /setup`, `POST /setup` | Nadie aún | Asistente del primer arranque |
+| `GET /login`, `POST /login`, `POST /logout` | Todos | Sesión |
+| `GET /` | Suscriptor | Galería |
+| `GET /v/{id}` | Suscriptor | Reproductor y «Más vídeos» |
+| `GET /media/{id}/…`, `GET /key/{id}`, `GET /thumb/{id}` | Suscriptor | Listas y trozos HLS, clave AES y miniatura |
+| `GET /admin` | Admin | Panel |
+| `POST /admin/users[/{id}/extend\|expiry\|phone\|password\|logout\|disable\|enable\|delete]` | Admin | Cuentas |
+| `POST /admin/videos[/{id}\|/retry\|/delete]`, `GET /admin/videos/{id}` | Admin | Vídeos |
+| `GET /admin/api/videos` | Admin | Progreso de conversión (JSON) |
+| `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
+| `GET /manifest.webmanifest`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png` | Todos | Modo app; el icono se dibuja al arrancar |
+
+## Protección en el servidor
+
+- `requireMedia` (en `auth.go`): sesión válida con acceso, nada de peticiones de otras webs ni de navegación directa (`Sec-Fetch-Dest: document`).
+- `segLimiter` (en `media_guard.go`): cubo de fichas por sesión para los trozos `.ts` (ráfaga de 60, uno por segundo). Responde 429 y el reproductor reintenta.
+- Cabeceras: CSP estricta, `frame-ancestors 'none'`, `X-Robots-Tag: noindex`, `Permissions-Policy` sin captura de pantalla ni imagen dentro de imagen.
+
+La protección del navegador está en `web/static/protect.js` (solo se carga para suscriptores) y la marca de agua en `player.js`. Detalles y límites en [protección del contenido](proteccion.md).
+
+## Base de datos
+
+SQLite en `/data/plataforma.db`. Las columnas nuevas se añaden al arrancar con `addColumn` en `store.go`, sin perder datos (ver `TestMigrateAddsPhone`). El WhatsApp se guarda solo con dígitos y prefijo de país (`normalizePhone`).

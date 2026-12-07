@@ -1,25 +1,38 @@
 {{define "title"}}Ajustes · {{.Site}}{{end}}
 {{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
 {{define "content"}}
-<main class="wrap page narrow-form">
+<main class="wrap page narrow">
   <h1>Ajustes</h1>
-  <p class="muted settings-intro">Se aplican al momento, sin reiniciar nada.</p>
+  <p class="muted page-lead">Se aplican al momento, sin reiniciar nada.</p>
 
   {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
-  {{if .Saved}}<p class="alert alert-ok" role="status">Ajustes guardados.</p>{{end}}
+  {{if .Saved}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Ajustes guardados.</p>{{end}}
 
   <form method="post" action="/admin/ajustes" class="stack">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <div class="field">
-      <label for="site">Nombre de la web</label>
-      <input id="site" name="site" type="text" required maxlength="60" value="{{.SiteValue}}">
+    <div class="card stack">
+      <h2 class="card-title">Tu web</h2>
+      <div class="field">
+        <label for="site">Nombre</label>
+        <input id="site" name="site" type="text" required maxlength="60" value="{{.SiteValue}}">
+        <span class="hint">Aparece arriba en todas las páginas y como nombre de la app en el móvil.</span>
+      </div>
     </div>
-    <div class="field">
-      <label for="contact">Mensaje de contacto <span class="dim">(opcional)</span></label>
-      <textarea id="contact" name="contact" rows="2" maxlength="300" placeholder="Por ejemplo: Para renovar tu acceso, escríbeme por Telegram a @tuusuario.">{{.ContactValue}}</textarea>
-      <span class="hint">Aparece en la pantalla de inicio de sesión, también cuando a alguien se le ha caducado el acceso.</span>
+    <div class="card stack">
+      <h2 class="card-title">{{template "wa-icon"}}WhatsApp</h2>
+      <div class="field">
+        <label for="whatsapp">Tu número <span class="opt-label">opcional</span></label>
+        <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" value="{{.WhatsAppValue}}" placeholder="+34 600 123 456">
+        <span class="hint">Con él aparece un botón «Escribir por WhatsApp» al entrar y «Renovar por WhatsApp» cuando a un suscriptor le quedan 7 días o menos. El mensaje ya va escrito con su usuario.</span>
+      </div>
+      <div class="field">
+        <label for="contact">Mensaje en la pantalla de entrada <span class="opt-label">opcional</span></label>
+        <textarea id="contact" name="contact" rows="2" maxlength="300" placeholder="Por ejemplo: ¿Quieres acceso o renovar? Escríbeme por WhatsApp.">{{.ContactValue}}</textarea>
+        <span class="hint">Se ve debajo del formulario para entrar, también cuando a alguien se le ha terminado el acceso.</span>
+      </div>
     </div>
-    <div><button type="submit" class="btn btn-primary">Guardar</button></div>
+    <div><button type="submit" class="btn btn-primary btn-lg">Guardar cambios</button></div>
   </form>
 </main>
 {{end}}

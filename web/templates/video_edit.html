@@ -1,12 +1,11 @@
 {{define "title"}}Editar vídeo · {{.Site}}{{end}}
 {{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
 {{define "content"}}
-<main class="wrap page narrow-form">
-  <a class="back" href="/admin#videos">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-    Volver al panel
-  </a>
+<main class="wrap page narrow">
+  <a class="back" href="/admin#videos"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver al panel</a>
   <h1>Editar vídeo</h1>
+  {{if .Video.Ready}}<div class="edit-thumb"><img src="/thumb/{{.Video.ID}}" alt=""></div>{{end}}
   <form method="post" action="/admin/videos/{{.Video.ID}}" class="stack">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="field">
@@ -14,7 +13,7 @@
       <input id="t" name="title" type="text" required maxlength="200" value="{{.Video.Title}}">
     </div>
     <div class="field">
-      <label for="d">Descripción <span class="dim">(opcional)</span></label>
+      <label for="d">Descripción <span class="opt-label">opcional</span></label>
       <textarea id="d" name="description" rows="5" maxlength="5000">{{.Video.Description}}</textarea>
     </div>
     <p class="hint">Archivo original: {{.Video.SourceName}} · Subido el {{fechaHora .Video.CreatedAt}}</p>

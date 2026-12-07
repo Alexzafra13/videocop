@@ -57,7 +57,7 @@ func (s *Store) GetSession(token string, ttl time.Duration) (*Session, error) {
 		return nil, ErrNotFound
 	}
 	row := s.db.QueryRow(`SELECT s.token_hash, s.csrf, s.created_at, s.last_seen_at,
-		u.id, u.username, u.password_hash, u.is_admin, u.expires_at, u.disabled, u.created_at, u.last_seen_at
+		u.id, u.username, u.password_hash, u.is_admin, u.expires_at, u.disabled, u.created_at, u.last_seen_at, u.phone
 		FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, hashToken(token))
 	var sess Session
 	var created, seen int64
@@ -65,7 +65,7 @@ func (s *Store) GetSession(token string, ttl time.Duration) (*Session, error) {
 	var isAdmin, disabled int
 	var exp, ucreated, useen int64
 	err := row.Scan(&sess.TokenHash, &sess.CSRF, &created, &seen,
-		&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &ucreated, &useen)
+		&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &ucreated, &useen, &u.Phone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -1,11 +1,6 @@
 (function () {
   "use strict";
 
-  // Ordenar la galería al cambiar el selector.
-  document.querySelectorAll("select[data-autosubmit]").forEach(function (el) {
-    el.addEventListener("change", function () { el.form.submit(); });
-  });
-
   // Confirmación antes de acciones destructivas.
   document.querySelectorAll("form[data-confirm]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
@@ -13,10 +8,27 @@
     });
   });
 
-  // Botón «Volver».
+  // Botón «Volver»: vuelve atrás si se llegó desde la propia web.
   document.querySelectorAll("[data-back]").forEach(function (el) {
     el.addEventListener("click", function (e) {
-      if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
+      var ref = document.referrer;
+      if (window.history.length > 1 && ref && ref.indexOf(window.location.origin) === 0) {
+        e.preventDefault();
+        window.history.back();
+      }
+    });
+  });
+
+  // Mostrar u ocultar la contraseña.
+  document.querySelectorAll("[data-toggle-pw]").forEach(function (btn) {
+    var input = document.querySelector(btn.getAttribute("data-toggle-pw"));
+    if (!input) return;
+    btn.addEventListener("click", function () {
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+      input.focus();
     });
   });
 
@@ -25,50 +37,81 @@
     btn.addEventListener("click", function () {
       var target = document.querySelector(btn.getAttribute("data-copy"));
       if (!target) return;
-      var text = target.textContent;
+      var label = btn.querySelector("span") || btn;
       var done = function () {
-        var old = btn.textContent;
-        btn.textContent = "Copiado";
-        setTimeout(function () { btn.textContent = old; }, 1600);
+        var old = label.textContent;
+        label.textContent = "Copiado";
+        setTimeout(function () { label.textContent = old; }, 1600);
       };
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(done);
+        navigator.clipboard.writeText(target.textContent).then(done);
       } else {
         var range = document.createRange();
         range.selectNodeContents(target);
         var sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
-        try { document.execCommand("copy"); done(); } catch (e) { /* el usuario puede copiar a mano */ }
+        try { document.execCommand("copy"); done(); } catch (e) { /* se puede copiar a mano */ }
       }
     });
   });
 
-  // Menús desplegables: solo uno abierto, se cierran al pulsar fuera o con Escape.
-  var menus = document.querySelectorAll("details.menu, details.disclosure");
-  menus.forEach(function (d) {
+  // Hojas y menús: solo uno abierto; se cierran al pulsar fuera, con Escape o al volver atrás.
+  var sheets = document.querySelectorAll("details.sheet");
+  function closeAll(except) {
+    sheets.forEach(function (d) { if (d !== except) d.open = false; });
+  }
+  sheets.forEach(function (d) {
     d.addEventListener("toggle", function () {
       if (!d.open) return;
-      menus.forEach(function (o) { if (o !== d && o.classList.contains("menu")) o.open = false; });
-      var first = d.querySelector("input:not([type=hidden]), select, textarea");
-      if (first && d.classList.contains("disclosure")) first.focus();
+      closeAll(d);
+      var first = d.querySelector(".sheet-form .sheet-panel input:not([type=hidden]):not([type=radio]):not([type=file])");
+      if (first && d.classList.contains("sheet-form") && window.matchMedia("(hover: hover)").matches) first.focus();
     });
   });
   document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.menu[open]").forEach(function (d) {
-      if (!d.contains(e.target)) d.open = false;
+    document.querySelectorAll("details.sheet[open]").forEach(function (d) {
+      var panel = d.querySelector(".sheet-panel");
+      if (panel && !panel.contains(e.target) && !d.querySelector("summary").contains(e.target)) d.open = false;
     });
   });
+  // El fondo oscuro de la hoja es parte del <summary>: al tocarlo se cierra sola.
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    document.querySelectorAll("details.menu[open]").forEach(function (d) {
+    document.querySelectorAll("details.sheet[open]").forEach(function (d) {
       d.open = false;
       d.querySelector("summary").focus();
     });
   });
 
+  // Pestaña activa del panel según la sección visible.
+  var tabs = document.querySelectorAll(".tabbar .tab");
+  var sections = document.querySelectorAll(".admin .section[id]");
+  if (tabs.length && sections.length && window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        tabs.forEach(function (t) {
+          t.classList.toggle("on", t.getAttribute("href") === "/admin#" + en.target.id);
+        });
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+
   // Subida de vídeo con barra de progreso.
   var form = document.getElementById("upload-form");
+  if (form) {
+    var fileInput = form.querySelector("input[type=file]");
+    var drop = form.querySelector(".drop");
+    fileInput.addEventListener("change", function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      drop.classList.add("has-file");
+      drop.querySelector(".drop-title").textContent = f.name;
+      drop.querySelector(".drop-name").textContent = (f.size / 1073741824 >= 1 ? (f.size / 1073741824).toFixed(1) + " GB" : Math.round(f.size / 1048576) + " MB") + " · toca para cambiarlo";
+    });
+  }
   if (form && window.FormData && window.XMLHttpRequest) {
     var box = form.querySelector(".upload-progress");
     var bar = box.querySelector("progress");
@@ -125,14 +168,14 @@
       bar.value = 0;
       label.textContent = "0 %";
       submit.disabled = true;
-      submit.textContent = "Subiendo…";
+      submit.textContent = "Subiendo… no cierres esta página";
       uploading = true;
       xhr.send(new FormData(form));
     });
   }
 
   // Progreso de conversión en el panel.
-  var pending = document.querySelectorAll('tr[data-status="queued"], tr[data-status="processing"]');
+  var pending = document.querySelectorAll('[data-status="queued"], [data-status="processing"]');
   if (pending.length) {
     var poll = function () {
       fetch("/admin/api/videos", { credentials: "same-origin", cache: "no-store" })
@@ -140,10 +183,9 @@
         .then(function (list) {
           var reload = false;
           list.forEach(function (v) {
-            var row = document.querySelector('tr[data-video="' + v.id + '"]');
+            var row = document.querySelector('[data-video="' + v.id + '"]');
             if (!row) return;
-            var before = row.getAttribute("data-status");
-            if (before !== v.status) { reload = true; return; }
+            if (row.getAttribute("data-status") !== v.status) { reload = true; return; }
             if (v.status === "processing") {
               var p = row.querySelector("progress");
               var t = row.querySelector(".pct");
