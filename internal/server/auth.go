@@ -164,6 +164,7 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, "age.html", http.StatusOK, nil)
 		return
 	}
+	s.rememberAge(w, r)
 	data := map[string]any{}
 	q := r.URL.Query()
 	switch {
@@ -211,6 +212,10 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		fail("Esta cuenta no está activa.")
 		return
 	}
+	if u.IsAdmin && u.TOTPOn {
+		s.startSecondStep(w, r, u)
+		return
+	}
 	// Los suscriptores solo pueden tener una sesión abierta; el administrador, varias.
 	token, err := s.store.CreateSession(u.ID, ip, r.UserAgent(), !u.IsAdmin)
 	if err != nil {
@@ -218,6 +223,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, r, token)
+	s.rememberAge(w, r)
 	switch {
 	case u.IsAdmin:
 		redirect(w, r, "/admin")

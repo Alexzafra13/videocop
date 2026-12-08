@@ -1,0 +1,18 @@
+{{define "title"}}Códigos de recuperación · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
+{{define "content"}}
+<main class="wrap page narrow">
+  <div class="done-mark" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></div>
+  <h1>Verificación en dos pasos activada</h1>
+  <p class="muted">Guarda estos códigos en un sitio seguro (por ejemplo, haz una captura y guárdala fuera del móvil). Cada uno sirve <strong>una sola vez</strong> para entrar si pierdes el móvil. No se volverán a mostrar.</p>
+  <div class="cred-card">
+    <pre class="credentials recovery" id="codes">{{range .Codes}}{{.}}
+{{end}}</pre>
+  </div>
+  <div class="stack-actions">
+    <button type="button" class="btn btn-block btn-lg" data-copy="#codes"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+    <a class="btn btn-primary btn-block" href="/admin/cuenta">Ya los he guardado</a>
+  </div>
+</main>
+{{end}}

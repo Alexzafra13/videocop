@@ -5,6 +5,7 @@ go 1.24.0
 require (
 	golang.org/x/crypto v0.38.0
 	modernc.org/sqlite v1.37.1
+	rsc.io/qr v0.2.0
 )
 
 require (

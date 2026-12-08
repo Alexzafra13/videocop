@@ -27,6 +27,7 @@ const usage = `Uso:
 
   plataforma                     arranca el servidor
   plataforma reset-admin USUARIO crea el administrador USUARIO o le pone una contraseña nueva
+                                 (y le quita la verificación en dos pasos, si la tenía)
   plataforma backup DESTINO      copia la base de datos a DESTINO (con el servidor en marcha)
 `
 
@@ -77,6 +78,12 @@ func runCommand(cfg config.Config, args []string) error {
 		case err == nil:
 			if err := st.SetPassword(u.ID, password); err != nil {
 				return err
+			}
+			if u.TOTPOn {
+				if err := st.DisableTOTP(u.ID); err != nil {
+					return err
+				}
+				fmt.Println("Verificación en dos pasos desactivada: vuelve a activarla en Tu cuenta.")
 			}
 		case errors.Is(err, store.ErrNotFound):
 			if _, err := st.CreateUser(args[1], password, true, time.Time{}); err != nil {

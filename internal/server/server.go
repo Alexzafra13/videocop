@@ -36,6 +36,7 @@ type Server struct {
 	userLimiter *limiter
 	segLimiter  *segLimiter
 	tickets     *ticketStore
+	pending     *pendingLogins
 	susp        *suspicion
 
 	// Ajustes editables desde el panel (se guardan en la base de datos).
@@ -52,7 +53,7 @@ const defaultSiteName = "Mi plataforma"
 
 func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logger) (*Server, error) {
 	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute), userLimiter: newLimiter(30, 15*time.Minute),
-		segLimiter: newSegLimiter(60, time.Second), tickets: newTicketStore(), susp: newSuspicion()}
+		segLimiter: newSegLimiter(60, time.Second), tickets: newTicketStore(), susp: newSuspicion(), pending: newPendingLogins()}
 	var err error
 	s.staticFS, err = fs.Sub(web.FS, "static")
 	if err != nil {
@@ -104,6 +105,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("POST /logout", s.requireUser(s.handleLogout))
 	mux.HandleFunc("POST /edad", s.handleAgeConfirm)
+	mux.HandleFunc("GET /login/codigo", s.handleCodePage)
+	mux.HandleFunc("POST /login/codigo", s.handleCode)
 	mux.HandleFunc("GET /legal/{doc}", s.handleLegal)
 
 	// Suscriptores (y administrador)
@@ -148,6 +151,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/cuenta/usuario", s.requireAdmin(s.handleAccountUsername))
 	mux.HandleFunc("POST /admin/cuenta/clave", s.requireAdmin(s.handleAccountPassword))
 	mux.HandleFunc("POST /admin/cuenta/sesiones", s.requireAdmin(s.handleAccountSessions))
+	mux.HandleFunc("GET /admin/cuenta/2fa", s.requireAdmin(s.handleTOTPStart))
+	mux.HandleFunc("POST /admin/cuenta/2fa", s.requireAdmin(s.handleTOTPStart))
+	mux.HandleFunc("POST /admin/cuenta/2fa/activar", s.requireAdmin(s.handleTOTPEnable))
+	mux.HandleFunc("POST /admin/cuenta/2fa/desactivar", s.requireAdmin(s.handleTOTPDisable))
 	mux.HandleFunc("GET /admin/ajustes", s.requireAdmin(s.handleSettingsPage))
 	mux.HandleFunc("POST /admin/ajustes", s.requireAdmin(s.handleSettings))
 
@@ -165,6 +172,7 @@ func (s *Server) RunCleanup(ctx context.Context) {
 		s.segLimiter.cleanup()
 		s.tickets.cleanup(s.store.Now())
 		s.susp.cleanup(s.store.Now())
+		s.pending.cleanup(s.store.Now())
 		select {
 		case <-ctx.Done():
 			return

@@ -31,6 +31,28 @@
       {{end}}
     </div>
 
+    <div class="card stack" id="dos-pasos">
+      <h2 class="card-title"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Verificación en dos pasos</h2>
+      {{if .TOTPOn}}
+      <p><span class="tag tag-ok">Activada</span> Al entrar se te pide un código de tu app de autenticación. Te quedan {{.RecoveryLeft}} códigos de recuperación.</p>
+      <form method="post" action="/admin/cuenta/2fa/desactivar" class="stack" data-confirm="¿Desactivar la verificación en dos pasos? Tu cuenta quedará protegida solo con la contraseña.">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field">
+          <label for="dc">Contraseña actual</label>
+          <input id="dc" name="current" type="password" required autocomplete="current-password">
+        </div>
+        <div><button type="submit" class="btn btn-small">Desactivar</button></div>
+      </form>
+      <p class="hint">Para tener códigos de recuperación nuevos, desactívala y vuelve a activarla.</p>
+      {{else}}
+      <p class="hint">Protege tu cuenta con un código del móvil además de la contraseña. Aunque alguien la averigüe, no podrá entrar sin tu móvil.</p>
+      <form method="post" action="/admin/cuenta/2fa">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-primary">Activar</button>
+      </form>
+      {{end}}
+    </div>
+
     <form method="post" action="/admin/cuenta/usuario" class="card stack">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <h2 class="card-title">Cambiar el usuario</h2>

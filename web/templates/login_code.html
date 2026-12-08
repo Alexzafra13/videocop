@@ -1,0 +1,22 @@
+{{define "title"}}Código de verificación · {{.Site}}{{end}}
+{{define "bodyclass"}}auth-page{{end}}
+{{define "content"}}
+<main class="auth">
+  <div class="auth-glow" aria-hidden="true"></div>
+  <div class="auth-box">
+    {{template "authlogo" .Site}}
+    <h1>Verificación en dos pasos</h1>
+    <p class="auth-lead">Escribe el código de 6 cifras que muestra ahora tu app de autenticación.</p>
+    {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
+    <form method="post" action="/login/codigo" class="stack">
+      <div class="field">
+        <label for="code">Código</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="20" class="code-input" placeholder="123456">
+        <span class="hint">¿No tienes el móvil? Escribe uno de tus códigos de recuperación.</span>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Verificar</button>
+    </form>
+    <p class="auth-links"><a href="/login">Volver a empezar</a></p>
+  </div>
+</main>
+{{end}}

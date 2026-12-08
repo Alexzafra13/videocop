@@ -18,6 +18,7 @@ var adminTabs = map[string]string{
 	"admin.html": "cuentas", "credentials.html": "cuentas",
 	"video_edit.html": "videos", "settings.html": "ajustes",
 	"collaborators.html": "colaboradores", "account.html": "cuenta",
+	"totp_setup.html": "cuenta", "totp_codes.html": "cuenta",
 }
 
 var meses = [...]string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
@@ -74,7 +75,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 		data = map[string]any{}
 	}
 	// Las pantallas de acceso van sin barra superior.
-	data["NoHeader"] = page == "login.html" || page == "setup.html" || page == "age.html"
+	data["NoHeader"] = page == "login.html" || page == "setup.html" || page == "age.html" || page == "login_code.html"
 	data["Site"] = s.site()
 	data["Contact"] = s.contactNote()
 	data["Theme"] = themeColor

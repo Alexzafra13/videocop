@@ -1,0 +1,28 @@
+{{define "title"}}Verificación en dos pasos · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
+{{define "content"}}
+<main class="wrap page narrow">
+  <a class="back" href="/admin/cuenta"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Tu cuenta</a>
+  <h1>Activar la verificación en dos pasos</h1>
+  <p class="muted page-lead">Al entrar te pediremos, además de la contraseña, un código que cambia cada 30 segundos en tu móvil.</p>
+  {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
+  <div class="card stack">
+    <h2 class="card-title">1. Instala una app de autenticación</h2>
+    <p class="hint">Google Authenticator, Microsoft Authenticator, 1Password, Authy… cualquiera vale.</p>
+    <h2 class="card-title">2. Añade tu cuenta</h2>
+    {{with .QR}}<div class="qr"><img src="{{.}}" alt="Código QR para la app de autenticación" width="222" height="222"></div>{{end}}
+    <p class="hint">Escanea el código con la app. Desde el móvil, toca <a href="{{.Link}}">abrir en la app</a> o escribe esta clave a mano:</p>
+    <p class="secret mono">{{.Secret}}</p>
+    <h2 class="card-title">3. Escribe el código que te muestra</h2>
+    <form method="post" action="/admin/cuenta/2fa/activar" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field">
+        <label for="code">Código de 6 cifras</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="7" class="code-input" placeholder="123456">
+      </div>
+      <div><button type="submit" class="btn btn-primary">Activar</button></div>
+    </form>
+  </div>
+</main>
+{{end}}

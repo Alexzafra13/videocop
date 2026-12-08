@@ -20,11 +20,17 @@ func (s *Server) ageConfirmed(r *http.Request) bool {
 	return err == nil && c.Value == "1"
 }
 
-func (s *Server) handleAgeConfirm(w http.ResponseWriter, r *http.Request) {
+// rememberAge guarda (o renueva) la confirmación durante un año: mientras se
+// siga usando la web en ese dispositivo, no vuelve a preguntarse.
+func (s *Server) rememberAge(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name: ageCookie, Value: "1", Path: "/", MaxAge: 365 * 24 * 3600,
 		HttpOnly: true, Secure: s.secureCookies(r), SameSite: http.SameSiteLaxMode,
 	})
+}
+
+func (s *Server) handleAgeConfirm(w http.ResponseWriter, r *http.Request) {
+	s.rememberAge(w, r)
 	redirect(w, r, "/login")
 }
 

@@ -16,14 +16,22 @@ var accountNotices = map[string]string{
 	"usuario":  "Nombre de usuario cambiado.",
 	"clave":    "Contraseña cambiada. Las demás sesiones se han cerrado.",
 	"sesiones": "Sesiones de otros dispositivos cerradas.",
+	"2fa-off":  "Verificación en dos pasos desactivada.",
 }
 
 func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, status int, problem string) {
 	sess := sessionFrom(r)
+	u, err := s.store.GetUser(sess.User.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "account.html", status, map[string]any{
-		"Error":    problem,
-		"Notice":   accountNotices[r.URL.Query().Get("ok")],
-		"Sessions": s.store.CountUserSessions(sess.User.ID),
+		"Error":        problem,
+		"Notice":       accountNotices[r.URL.Query().Get("ok")],
+		"Sessions":     s.store.CountUserSessions(sess.User.ID),
+		"TOTPOn":       u.TOTPOn,
+		"RecoveryLeft": s.store.RecoveryLeft(u.ID),
 	})
 }
 
