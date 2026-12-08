@@ -26,6 +26,12 @@ Pon tu número en **Ajustes → WhatsApp**. El botón «Renovar» solo aparece a
 **El botón de WhatsApp dice que el número no existe.**
 Revisa el prefijo del país en el número guardado (en Ajustes o en el menú ⋯ de la cuenta).
 
+**Un vídeo no tiene vista previa.**
+Se genera unos segundos después de terminar la conversión. Si falta, abre ✏️ en el vídeo, comprueba que la duración no está en «Sin vista previa» y pulsa **Guardar** para regenerarla.
+
+**Alguien ha pagado un vídeo y no le aparece.**
+Dale el acceso: panel → **⋯** en su cuenta → **Vídeos comprados** → elige el vídeo → **Añadir**. Si el vídeo no sale en la lista, revisa que esté en «Solo venta» o «Ambos». Que recargue la página.
+
 **Una cuenta sale como «Sospechosa».**
 Ha pedido el vídeo con un programa o extensión de descarga, o mucho más rápido de lo normal. Mira [cuentas sospechosas](administracion.md#cuentas-sospechosas).
 

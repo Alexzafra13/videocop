@@ -15,21 +15,22 @@ DATA_DIR=./data go run ./cmd/plataforma
 ```
 cmd/plataforma/      arranque y órdenes (reset-admin, backup)
 internal/config/     configuración desde variables de entorno
-internal/store/      base de datos SQLite (cuentas, sesiones, vídeos, ajustes) y migraciones
-internal/transcode/  conversión a HLS cifrado con FFmpeg (cola, progreso, miniaturas)
-internal/server/     web: sesiones, seguridad, galería, reproductor, panel, WhatsApp, modo app
+internal/store/      base de datos SQLite (cuentas, sesiones, vídeos, compras, ajustes) y migraciones
+internal/transcode/  conversión a HLS cifrado con FFmpeg (cola, progreso, miniaturas, vistas previas)
+internal/server/     web: sesiones, seguridad, tickets, avisos, acceso por vídeo, galería, reproductor, panel, WhatsApp, modo app
 web/templates/       plantillas HTML (base.html define cabeceras, iconos y la marca)
 web/static/          app.css, app.js (formularios y hojas), player.js, protect.js, hls.js y fuentes
 ```
 
-Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo binario más FFmpeg.
+Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo binario más FFmpeg. `docker-compose.https.yml` y `Caddyfile` añaden Caddy delante para el HTTPS.
 
 ## Principios de la interfaz
 
 - **Primero el móvil.** Por debajo de 720 px los menús y formularios se abren como hojas inferiores, la galería pasa a destacado a todo el ancho más lista compacta, el reproductor va de borde a borde y fijo arriba, y el panel usa barra de navegación inferior.
 - **Sin dependencias de interfaz ni JavaScript en línea**: la CSP es `script-src 'self'; style-src 'self'`. Los estilos dinámicos se aplican desde JS con CSSOM (`el.style`).
 - Funciona sin JavaScript para todo excepto reproducir: los menús son `<details>` y los formularios, envíos normales.
-- Colores y medidas en variables CSS al principio de `app.css`.
+- Colores y medidas en variables CSS al principio de `app.css` (rosa de la marca: `--accent` y `--grad`).
+- **Logo**: `web/static/brand/logo.png` y `logo.webp` (960×490, fondo transparente). Para cambiarlo, sustituye los dos archivos con el mismo nombre y recompila. El icono de la app (pantalla de inicio) se dibuja en `pwa.go`.
 
 ## Rutas
 

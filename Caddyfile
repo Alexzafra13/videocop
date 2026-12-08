@@ -1,0 +1,4 @@
+# Usado por docker-compose.https.yml. El dominio sale de DOMINIO en el archivo .env.
+{$DOMINIO} {
+	reverse_proxy videocop:9098
+}

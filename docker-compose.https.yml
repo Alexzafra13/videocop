@@ -1,0 +1,31 @@
+# HTTPS automático con Caddy (certificado gratuito de Let's Encrypt).
+#
+#   1. Apunta tu dominio (registro A) a la IP del servidor y abre los puertos 80 y 443.
+#   2. Crea un archivo .env junto a este con:  DOMINIO=videos.tudominio.com
+#   3. docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+#
+# La plataforma deja de estar expuesta en el puerto 9098: solo se entra por https://DOMINIO.
+services:
+  videocop:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: videocop-caddy
+    restart: unless-stopped
+    depends_on:
+      - videocop
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO:?Falta DOMINIO en el archivo .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

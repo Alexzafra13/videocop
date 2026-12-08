@@ -4,11 +4,59 @@
 
 ## Lo que necesitas
 
-- Un servidor o un ordenador siempre encendido con **Docker** y **Docker Compose** (Linux, un NAS, un mini PC…).
-- Espacio en disco: cada hora de vídeo en 1080p ocupa unos 4 GB entre las tres calidades, más el archivo original si lo guardas.
-- Para que entren desde fuera de tu casa: un dominio o un túnel con **HTTPS** (más abajo).
+- Un servidor con **Docker** y **Docker Compose**: un VPS (Hetzner, OVH, Contabo…), un mini PC o un NAS. 2 núcleos y 2 GB de RAM bastan; más núcleos = conversiones más rápidas.
+- Espacio en disco: cada hora de vídeo en 1080p ocupa unos 4 GB entre las tres calidades, más el original si lo guardas.
+- Un **dominio** (por ejemplo `videos.tudominio.com`) para tener HTTPS.
 
-## Arrancar
+## Puesta en marcha paso a paso (servidor con dominio)
+
+Es la opción recomendada: HTTPS automático y gratuito con Caddy, ya preparado en el proyecto.
+
+**1. Apunta el dominio al servidor.** En el panel de tu proveedor de dominio crea un registro **A** con el nombre (`videos`) y la IP pública del servidor. Puede tardar unos minutos en propagarse.
+
+**2. Abre los puertos 80 y 443** en el cortafuegos del servidor (y en el router si está en casa). El 9098 no hace falta abrirlo.
+
+**3. Instala Docker** si no lo tienes (Ubuntu/Debian):
+
+```bash
+curl -fsSL https://get.docker.com | sh
+```
+
+**4. Descarga la plataforma y pon tu dominio:**
+
+```bash
+git clone https://github.com/Alexzafra13/videocop.git
+cd videocop
+echo "DOMINIO=videos.tudominio.com" > .env
+```
+
+**5. Arranca:**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+La primera vez tarda unos minutos (compila e instala FFmpeg). Caddy pide el certificado solo.
+
+**6. Configura la web al momento.** Abre `https://videos.tudominio.com`: aparece el asistente. Pon el nombre de la web (por ejemplo «Mark Content») y crea tu usuario de administrador (contraseña de al menos 10 caracteres). Hazlo nada más arrancar: hasta que lo completes, cualquiera que abra la web vería el asistente.
+
+**7. Ajustes.** En el panel → **Ajustes**, escribe tu **WhatsApp** (para los botones de contacto, renovación y compra) y, si quieres, el mensaje de la pantalla de entrada.
+
+**8. Prueba con una cuenta de prueba** desde el móvil: crea una cuenta, sube un vídeo corto, comprueba que se reproduce, que sale la marca de agua con el teléfono y que un vídeo de «Solo venta» se ve bloqueado con su vista previa.
+
+Ver los registros: `docker compose logs -f`.
+
+### Lista antes de abrir a tus suscriptores
+
+- [ ] La web abre por `https://` con el candado del navegador.
+- [ ] Asistente completado, nombre de la web y WhatsApp puestos en **Ajustes**.
+- [ ] Vídeo de prueba convertido, con vista previa, y visto desde un móvil con una cuenta de prueba.
+- [ ] Copia de seguridad programada (ver abajo) guardada fuera del servidor.
+- [ ] Consentimiento por escrito de quien aparezca en los vídeos y aviso de privacidad (RGPD) para los datos de tus suscriptores.
+
+## Otras formas de instalarla
+
+### En tu red local, sin dominio
 
 ```bash
 git clone https://github.com/Alexzafra13/videocop.git
@@ -16,53 +64,43 @@ cd videocop
 docker compose up -d --build
 ```
 
-Abre **`http://IP-de-tu-servidor:9098`**. La primera vez aparece el asistente:
+Abre **`http://IP-del-servidor:9098`**. Sirve para probar o para uso en casa; para que entren desde fuera usa HTTPS (sin él, las contraseñas viajan sin cifrar, el portapapeles no se puede vaciar al hacer capturas y la web no se puede instalar como app).
 
-1. Nombre de la web (lo verán tus suscriptores; se cambia después).
-2. Tu usuario y contraseña de administrador (mínimo 10 caracteres).
+### Detrás de un proxy que ya tengas
 
-Hazlo nada más arrancar: hasta que lo completes, cualquiera que abra la web vería el asistente.
+Si ya usas **Nginx Proxy Manager, Traefik o Nginx**, arranca solo la plataforma (`docker compose up -d --build`) y crea un proxy de tu dominio a `http://IP:9098` **sin límite de tamaño de subida**. La aplicación detecta sola el HTTPS del proxy y activa las cookies seguras. Para que el 9098 no quede abierto a Internet, cambia en `docker-compose.yml` la línea de puertos a `"127.0.0.1:9098:9098"` (si el proxy está en el mismo servidor).
 
-Después, entra en **Ajustes** y pon tu número de WhatsApp para que aparezcan los botones de contacto y renovación. Todo lo demás se explica en el [uso diario](administracion.md).
+Nginx a mano:
 
-Ver los registros: `docker compose logs -f`.
+```nginx
+server {
+    server_name videos.tudominio.com;
+    client_max_body_size 0;          # sin límite para subir vídeos grandes
+    proxy_request_buffering off;
+    location / {
+        proxy_pass http://127.0.0.1:9098;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    # + tu certificado (certbot --nginx)
+}
+```
 
-## Acceso desde Internet con HTTPS
+### Cloudflare Tunnel (servidor en casa, sin abrir puertos)
 
-En tu red local funciona tal cual por `http://IP:9098`. Para que tus suscriptores entren desde fuera, **usa siempre HTTPS**: sin él, las contraseñas viajan sin cifrar, el portapapeles no se puede vaciar al hacer capturas y la web no se puede instalar como app.
+Crea un túnel que apunte a `http://localhost:9098`. Dos cosas a tener en cuenta:
 
-La aplicación detecta sola si va detrás de un proxy con HTTPS y activa las cookies seguras. No hay que configurar nada en ella.
-
-Opciones, de más fácil a más manual:
-
-- **Cloudflare Tunnel** (recomendado si la tienes en casa): no abre puertos en el router y oculta tu IP. Crea un túnel que apunte a `http://localhost:9098`. En Cloudflare, sube el límite de subida o sube los vídeos desde tu red local, porque el plan gratuito corta las subidas de más de 100 MB.
-- **Nginx Proxy Manager, Caddy o Traefik**, si ya usas alguno: crea un proxy de tu dominio a `http://IP:9098` sin límite de tamaño de subida.
-- **Nginx a mano**:
-
-  ```nginx
-  server {
-      server_name videos.tudominio.com;
-      client_max_body_size 0;          # sin límite para subir vídeos grandes
-      proxy_request_buffering off;
-      location / {
-          proxy_pass http://127.0.0.1:9098;
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-          proxy_set_header X-Forwarded-Proto $scheme;
-      }
-      # + tu certificado (certbot --nginx)
-  }
-  ```
-
-Con proxy, conviene que el puerto 9098 no quede abierto a Internet directamente: solo el 443 del proxy.
+- El plan gratuito corta las **subidas de más de 100 MB**: sube los vídeos desde tu red local por `http://IP:9098`.
+- Las condiciones de Cloudflare limitan servir **mucho vídeo** por su red en los planes gratuitos. Para una web de vídeo con tráfico es más seguro un VPS con la opción de Caddy de arriba.
 
 ## Copias de seguridad
 
 Todo está en el volumen de Docker `datos` (`/data` dentro del contenedor):
 
 ```
-/data/plataforma.db      cuentas, sesiones, ajustes, vídeos y sus claves de cifrado
-/data/videos/<id>/       vídeo convertido (cifrado) y miniatura
+/data/plataforma.db      cuentas, compras, sesiones, ajustes, vídeos y sus claves de cifrado
+/data/videos/<id>/       vídeo convertido (cifrado), miniatura y vista previa
 /data/originals/         archivos originales
 ```
 
@@ -76,12 +114,21 @@ docker run --rm -v videocop_datos:/data -v "$PWD":/backup alpine \
 
 El volumen se llama `<carpeta>_datos`; compruébalo con `docker volume ls`. Guarda la copia fuera del servidor.
 
+Para hacerla cada noche, guarda esas dos órdenes en un script (por ejemplo `/root/copia-videocop.sh`, ejecutándolo desde la carpeta `videocop`) y añádelo con `crontab -e`:
+
+```
+30 4 * * * cd /root/videocop && sh /root/copia-videocop.sh
+```
+
 ## Actualizar
 
 ```bash
+cd videocop
 git pull
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 ```
+
+(Si instalaste sin Caddy, basta `docker compose up -d --build`.)
 
 Los datos se conservan y la base de datos se actualiza sola si hace falta. Si se estaba convirtiendo un vídeo, la conversión se reanuda al arrancar.
 

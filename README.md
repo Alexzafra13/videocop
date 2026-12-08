@@ -1,20 +1,23 @@
 # Videocop
 
-Tu propia web privada de vídeos por suscripción. Subes tus vídeos, das de alta a cada suscriptor a mano, le envías sus datos por WhatsApp con un toque y le amplías el acceso cuando renueva. Los vídeos se ven solo dentro de la web, cifrados y con una marca de agua que identifica a quien los está viendo.
+Tu propia web privada de vídeos por suscripción y venta individual. Subes tus vídeos, decides cuáles entran en la suscripción y cuáles se venden sueltos, das de alta a cada cliente a mano, le envías sus datos por WhatsApp con un toque y le amplías el acceso cuando renueva. Los vídeos se ven solo dentro de la web, cifrados y con una marca de agua que identifica a quien los está viendo.
 
 Un único programa en un solo contenedor de Docker. **Sin archivos de configuración:** se arranca y todo lo demás se hace desde el navegador.
 
-## En dos minutos
+## Ponerla en marcha
+
+En un servidor con Docker y un dominio apuntando a él (HTTPS automático incluido):
 
 ```bash
 git clone https://github.com/Alexzafra13/videocop.git
 cd videocop
-docker compose up -d --build
+echo "DOMINIO=videos.tudominio.com" > .env
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 ```
 
-Abre `http://IP-de-tu-servidor:9098`, elige el nombre de la web y crea tu usuario de administrador. Después, en **Ajustes**, pon tu número de WhatsApp. Ya puedes crear cuentas y subir vídeos.
+Abre `https://videos.tudominio.com`, elige el nombre de la web y crea tu usuario de administrador. Después, en **Ajustes**, pon tu número de WhatsApp. Ya puedes crear cuentas y subir vídeos.
 
-Para que tus suscriptores entren desde fuera de casa necesitas HTTPS: lo explica la [guía de instalación](docs/instalacion.md).
+¿Solo para probar en tu red local? `docker compose up -d --build` y abre `http://IP-del-servidor:9098`. Paso a paso y otras opciones en la [guía de instalación](docs/instalacion.md).
 
 ## Qué tiene
 
@@ -49,7 +52,7 @@ Ninguna web puede impedir al 100 % una captura o una grabación de pantalla del 
 | Guía | Para qué |
 |---|---|
 | [Instalación](docs/instalacion.md) | Docker, HTTPS, acceso desde Internet, copias de seguridad, actualizar |
-| [Uso diario](docs/administracion.md) | Cuentas, renovaciones, WhatsApp, vídeos y ajustes |
+| [Uso diario](docs/administracion.md) | Cuentas, renovaciones, WhatsApp, vídeos, ventas, vistas previas y ajustes |
 | [Guía para suscriptores](docs/suscriptores.md) | Texto listo para enviar: cómo entrar, instalarla en el móvil y qué hacer si algo falla |
 | [Protección del contenido](docs/proteccion.md) | Cómo se protege cada vídeo y sus límites reales |
 | [Problemas frecuentes](docs/problemas.md) | Soluciones rápidas |
