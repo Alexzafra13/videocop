@@ -6,6 +6,7 @@ Necesitas Go 1.24+ y FFmpeg.
 
 ```bash
 go test ./...      # incluye una conversión real con FFmpeg
+gofmt -l . && go vet ./...
 DATA_DIR=./data go run ./cmd/plataforma
 # → http://localhost:9098
 ```
@@ -21,6 +22,10 @@ internal/server/     web: sesiones, seguridad, tickets, avisos, acceso por víde
 web/templates/       plantillas HTML (base.html define cabeceras, iconos y la marca)
 web/static/          app.css, app.js (formularios y hojas), player.js, protect.js, hls.js y fuentes
 ```
+
+Cada envío a GitHub pasa la integración continua (`.github/workflows/ci.yml`): `gofmt`, `go vet`, las pruebas con `-race` y FFmpeg real, y la construcción de la imagen Docker arrancándola y comprobando `/healthz`.
+
+En `internal/server`, cada tema va en su archivo: `handlers_admin.go` (panel), `accounts.go` (cuentas), `videos_admin.go` (subida y edición), `albums.go`, `money.go`, `payouts.go`, `collab.go`, `push.go`/`webpush.go`, `sharing.go`, `maintenance.go` (copias, disco, originales), `audit.go`, `uploads.go` (formularios con archivos)…
 
 Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo binario más FFmpeg. `docker-compose.https.yml` y `Caddyfile` añaden Caddy delante para el HTTPS.
 
@@ -56,7 +61,12 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 | `POST /admin/users/{id}/payouts`, `POST /admin/payouts/{pid}/delete`, `GET /admin/users/{id}/ventas.csv`, `GET /colaborador/ventas.csv` | Admin / colaborador | Liquidaciones |
 | `POST /admin/albums`, `POST /admin/videos/{id}/photos`, `POST /admin/photos/{pid}/delete\|cover` | Admin | Galerías de fotos |
 | `GET /foto/{id}/{pid}[/mini]` | Con acceso | Foto (o miniatura) de una galería |
-| `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
+| `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp, mensaje de entrada, reproductor, cuentas compartidas y textos legales |
+| `POST /admin/copias`, `GET /admin/copias/{name}`, `POST /admin/videos/{id}/original/delete`, `POST /admin/originales/delete` | Admin | Copias de seguridad y originales |
+| `GET /admin/actividad` | Admin | Registro de actividad |
+| `POST /admin/videos/{id}/thumb`, `POST /admin/videos/{id}/thumb/upload` | Admin | Miniatura elegida (momento o imagen) |
+| `POST /v/{id}/progreso`, `POST /v/{id}/favorito` | Suscriptor | «Seguir viendo» y favoritos |
+| `GET /sw.js`, `GET /push/key`, `POST /push/subscribe\|unsubscribe` | Suscriptor | Notificaciones (Web Push) |
 | `GET /manifest.webmanifest`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png` | Todos | Modo app; el icono se dibuja al arrancar |
 
 ## Protección en el servidor
@@ -90,6 +100,14 @@ La protección del navegador está en `web/static/protect.js` (solo se carga par
 - `payments` (cobros: suscripciones y manuales), `payouts` (pagos a colaboradores), `views (video_id, user_id, day)`: una vista por cuenta y día; `countView` no cuenta al administrador ni a los colaboradores. Precios de tarifa en los ajustes `price_1/3/6/12`.
 - Los CSV (`writeCSV`) llevan BOM UTF-8 y `;` para Excel en español, y protegen contra fórmulas.
 
+## Programación, avisos y cuentas compartidas
+
+- `videos.publish_at`: si es futuro, `ListVideos(true, …)` y `mayList` lo esconden a todos menos al administrador. `Video.CreatedAt` toma `publish_at` si es posterior, para que salga como nuevo ese día.
+- Notificaciones (`push.go`, `webpush.go`): claves VAPID en el ajuste `vapid_key` (se crean la primera vez), suscripciones en `push_subs`. `RunNotifier` mira cada minuto `VideosToNotify` (publicado, `notified = 0` y subido hace más de 10 minutos), lo marca y avisa a quien `wantsNotice`. El cifrado aes128gcm (RFC 8291) y la firma ES256 están hechos con la biblioteca estándar y se prueban con el vector del RFC. Al añadir la columna `notified` se marcan como anunciados los vídeos existentes. Un 404/410 del servicio borra la suscripción.
+- Cuentas compartidas (`sharing.go`): cada inicio de sesión de un suscriptor guarda en `logins` la red (/16 o /48) y el tipo de aparato (sistema · navegador), durante 30 días. Con 4 redes o 3 aparatos en 24 h (o 8 accesos desde más de un sitio) se pone el aviso; con el ajuste `share_block = 1` además se desactiva.
+- Registro de actividad: tabla `audit`, un año; `s.audit(r, tipo, texto)`.
+- Copias (`maintenance.go`): `store.Backup` en `DATA_DIR/copias`, una al día desde `RunCleanup`, se guardan 14.
+
 ## Base de datos
 
-SQLite en `/data/plataforma.db`. Las columnas nuevas se añaden al arrancar con `addColumn` en `store.go`, sin perder datos (ver `TestMigrateAddsPhone`). El WhatsApp se guarda solo con dígitos y prefijo de país (`normalizePhone`).
+SQLite en `/data/plataforma.db`. Las columnas nuevas se añaden al arrancar con `addColumn` en `store.go`, sin perder datos (ver `TestMigrateAddsPhone` y `TestMigrateFromOldVersion`). El WhatsApp se guarda solo con dígitos y prefijo de país (`normalizePhone`).

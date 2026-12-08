@@ -25,11 +25,14 @@ Se abre a pantalla completa, sin la barra del navegador, y no tendrás que busca
 - **Doble toque** a la izquierda o a la derecha: retrocede o avanza 10 segundos.
 - El botón de las cuatro esquinas pone la pantalla completa; gira el móvil para verlo en horizontal.
 - La calidad se ajusta sola a tu conexión. Si va a saltos, elige una más baja en el menú **Auto**.
-- Si sales a mitad, al volver sigue donde lo dejaste.
+- Si sales a mitad, al volver sigue donde lo dejaste: lo empezado sale en la fila **Seguir viendo**.
+- Toca el ♥ para guardarlo en **Favoritos**. Arriba de la galería tienes también **Mis compras**.
 
 **Tu cuenta**
 
 Toca el círculo con tu inicial (arriba a la derecha) para ver hasta cuándo tienes acceso, renovar por WhatsApp o cerrar sesión. Cuando te queden 7 días o menos verás un aviso.
+
+Ahí también puedes tocar **Avisarme de los vídeos nuevos** para recibir una notificación cada vez que haya algo nuevo. En iPhone, primero instálala como app (arriba).
 
 **Vídeos con candado**
 
@@ -37,7 +40,7 @@ Algunos vídeos son de compra individual, o están incluidos en la suscripción 
 
 **Ten en cuenta**
 
-- La cuenta es personal y solo funciona en **un dispositivo a la vez**: si entras en otro, se cierra en el anterior.
+- La cuenta es personal y solo funciona en **un dispositivo a la vez**: si entras en otro, se cierra en el anterior. Si se usa desde muchos sitios distintos en poco tiempo, puede desactivarse.
 - El vídeo se pausa y se tapa si cambias de app o de ventana. Vuelve y dale a reproducir.
 - Los vídeos llevan una marca de agua con **tu número de teléfono**. Son solo para ti: no los grabes ni los compartas.
 

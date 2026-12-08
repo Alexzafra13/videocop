@@ -29,6 +29,12 @@ Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con 
 | Pagar a un colaborador | **Colaboradores** → **⋯** → **Anotar un pago** |
 | Pasar las cuentas a Excel | **Ingresos** → **Exportar a Excel** |
 | Cambiar las condiciones o la privacidad | **Ajustes** → **Textos legales** |
+| Programar un vídeo para otro día | ✏️ → **Publicar el** |
+| Cambiar la miniatura | ✏️ → **Miniatura** (un momento del vídeo o una imagen tuya) |
+| Hacer o descargar una copia de seguridad | **Ajustes** → **Copias de seguridad** |
+| Liberar espacio en el disco | **Ajustes** → **Archivos originales** |
+| Ver qué se ha hecho en el panel y cuándo | **Ajustes** → **Actividad** |
+| Desactivar solas las cuentas compartidas | **Ajustes** → **Cuentas compartidas** |
 
 ## Primeros pasos: tu WhatsApp
 
@@ -62,7 +68,7 @@ Las cuentas que caducan antes salen primero. Cada fila muestra:
 - **Etiqueta naranja** «N días»: le quedan 7 días o menos.
 - **Caducada** / **Desactivada**.
 - Hasta cuándo tiene acceso, cuándo entró por última vez y su WhatsApp si lo tiene.
-- **Botón verde de WhatsApp** (solo si caduca pronto o ya ha caducado): abre un mensaje de aviso ya escrito con la fecha.
+- **Botón verde de WhatsApp** (solo si caduca pronto o ya ha caducado): abre un mensaje de aviso ya escrito con la fecha y, si los has puesto en **Ingresos**, los precios de cada tarifa.
 
 Arriba, las tarjetas resumen cuántas cuentas están activas, cuántas caducan en 7 días, cuántas han caducado y cuántos vídeos hay.
 
@@ -71,6 +77,8 @@ Arriba, las tarjetas resumen cuántas cuentas están activas, cuántas caducan e
 - **+1 mes** en la fila: suma un mes desde la fecha de fin si aún tenía acceso, o desde hoy si ya había caducado. No se pierde ningún día pagado.
 - **⋯ → +3 meses / +6 meses**: igual, con más meses.
 - **⋯ → Acceso hasta el**: fija una fecha exacta. El acceso dura hasta las 23:59 de ese día.
+
+Después de **+1 mes** o **+3 / +6 meses**, arriba aparece **Confirmar a … por WhatsApp**: abre un mensaje ya escrito diciéndole hasta cuándo tiene acceso.
 
 ### Otras acciones (menú ⋯)
 
@@ -84,6 +92,8 @@ Arriba, las tarjetas resumen cuántas cuentas están activas, cuántas caducan e
 
 Si una cuenta intenta descargar los vídeos con un programa o una extensión, el panel muestra un **aviso rojo arriba** y la cuenta sale marcada como **Sospechosa**, con el motivo y cuándo pasó. Lo habitual es **Cerrar su sesión** y darle una **Nueva contraseña**, o **Desactivarla** si se repite. Si fue un malentendido, en su menú ⋯ tienes **Quitar aviso de descarga**. Más detalles en [protección del contenido](proteccion.md#avisos-de-descarga).
 
+También sale como **Sospechosa** una cuenta que parece **compartida**: en 24 horas ha entrado desde 4 redes distintas o 3 aparatos distintos (o muchas veces desde más de un sitio). Si en **Ajustes → Cuentas compartidas** marcas **Desactivarla automáticamente**, además se desactiva sola y quien intenta entrar ve que debe escribirte. Al reactivarla o quitarle el aviso se empieza de cero. Ten en cuenta que alguien que alterna móvil, tablet y ordenador desde varios sitios puede saltar el aviso sin compartirla.
+
 ### Una sesión por cuenta
 
 Cada cuenta solo puede estar abierta en un dispositivo. Si entra en otro, el anterior se cierra con el aviso *«puede que hayas entrado desde otro dispositivo»*. Así se desaniman las cuentas compartidas. Si alguien se queja de que «le echa» a menudo, probablemente esté compartiendo la cuenta.
@@ -92,8 +102,8 @@ Cada cuenta solo puede estar abierta en un dispositivo. Si entra en otro, el ant
 
 ### Subir
 
-1. **Subir vídeo** → toca el recuadro y elige el archivo (MP4, MOV, MKV, WEBM, AVI…). Máximo 20 GB por defecto.
-2. Título (si lo dejas vacío, se usa el nombre del archivo) y descripción opcional.
+1. **Subir vídeo** → toca el recuadro y elige el archivo (MP4, MOV, MKV, WEBM, AVI…). Máximo 20 GB por defecto. Puedes elegir **varios a la vez**: se suben uno detrás de otro, cada uno con el nombre de su archivo como título.
+2. Con un solo archivo, título (si lo dejas vacío, se usa el nombre del archivo) y descripción opcional.
 3. **Subir**. No cierres la página hasta que la barra llegue al 100 %.
 
 Después se convierte solo: verás «En cola» y luego «Procesando N %». Cuando termina, aparece publicado en la web de tus suscriptores, el primero de la galería y destacado arriba. Los vídeos de los últimos 7 días llevan la etiqueta **Nuevo**.
@@ -103,6 +113,8 @@ Puedes subir varios: se convierten de uno en uno.
 ### Editar, reintentar, eliminar
 
 - ✏️ **Editar**: cambia el título, la descripción, el acceso, el precio y la vista previa (ver abajo).
+- **Publicar el** (en ✏️): pon una fecha y hora y el vídeo no aparecerá hasta entonces (tú lo ves en el panel con la etiqueta **Programado**). Vacío = publicado en cuanto esté listo.
+- **Miniatura** (en ✏️): escribe un momento del vídeo (`1:30`) para usar ese fotograma, o sube una imagen tuya (se ajusta sola a 16:9).
 - **Reintentar**: si la conversión falló (archivo dañado, formato raro), vuelve a intentarlo con el original.
 - 🗑 **Eliminar**: borra el vídeo y todos sus archivos.
 
@@ -176,6 +188,8 @@ En ✏️ de cada vídeo o galería, **Etiquetas** separadas por comas («pareja
 - **Anotar cobro** para cualquier otro ingreso (propinas, packs…).
 - La tabla muestra los últimos 12 meses: suscripciones, ventas, total, lo que corresponde a los colaboradores y lo que **te queda**. Toca un mes para ver sus movimientos; puedes borrar un cobro anotado por error (la cuenta no cambia).
 - **Exportar a Excel** descarga todos los movimientos (se abre directamente en Excel en español).
+- La **gráfica** de arriba muestra cada mes las suscripciones (rosa) y las ventas sueltas (azul); toca una barra para ver ese mes.
+- La primera semana de cada mes, el panel principal muestra el **resumen del mes anterior**.
 - **Lo más visto**: vistas de los últimos 30 días y totales de cada vídeo o galería. Una vista es una cuenta que lo abre un día; no cuentan tú ni los colaboradores en su contenido. En la lista de vídeos del panel también sale el número de vistas.
 
 ## Consentimientos
@@ -189,6 +203,19 @@ Al entrar por primera vez se muestra un aviso de contenido para mayores de 18 a�
 ## Verificación en dos pasos
 
 **Tu cuenta** → **Activar**: escanea el código QR con Google Authenticator, Microsoft Authenticator, 1Password… y escribe el código de 6 cifras. Te da **10 códigos de recuperación**: guárdalos, cada uno sirve una vez si pierdes el móvil. Desde entonces, al entrar se pide el código del móvil además de la contraseña. Si lo pierdes todo, `plataforma reset-admin` en el servidor (ver [instalación](instalacion.md)) pone una contraseña nueva y desactiva la verificación.
+
+## Avisos de contenido nuevo
+
+Cada suscriptor puede tocar **Avisarme de los vídeos nuevos** en su menú de cuenta. Cuando publicas un vídeo o una galería le llega una notificación al móvil o al ordenador (si hay varias novedades a la vez, una sola). Se envía 10 minutos después de subirlo (para que te dé tiempo a ponerle título o programarlo) o, si está programado, al llegar su fecha. Solo se avisa a quien puede verlo o comprarlo. En iPhone (iOS 16.4 o posterior) solo funciona con la web instalada en la pantalla de inicio.
+
+## Copias de seguridad, espacio y actividad
+
+En **Ajustes**:
+
+- **Almacenamiento**: cuánto ocupan los vídeos y cuánto queda libre en el disco. Si queda poco (menos de 5 GB o del 10 %), el panel muestra un aviso. En la lista de vídeos ves lo que ocupa cada uno.
+- **Archivos originales**: el archivo que subiste se guarda por si hay que volver a convertir el vídeo. Si necesitas espacio, bórralos (uno a uno o todos): el vídeo sigue funcionando igual, solo pierdes poder **Reintentar** la conversión.
+- **Copias de seguridad**: cada día se hace sola una copia de la base de datos (cuentas, vídeos, ventas, ajustes…; no los vídeos en sí) y se guardan las últimas 14. Puedes hacer una al momento y **descargarla**. Están en la carpeta `copias` de los datos.
+- **Actividad**: lo que se ha hecho en el panel (entradas, cuentas creadas o renovadas, cobros, vídeos, ajustes…), con fecha e IP, durante un año.
 
 ## Ver la web como un suscriptor
 

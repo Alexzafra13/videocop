@@ -150,6 +150,10 @@ Crea un túnel que apunte a `http://localhost:9098`. Dos cosas a tener en cuenta
 - El plan gratuito corta las **subidas de más de 100 MB**: sube los vídeos desde tu red local por `http://IP:9098`.
 - Las condiciones de Cloudflare limitan servir **mucho vídeo** por su red en los planes gratuitos. Para una web de vídeo con tráfico es más seguro un servidor con Nginx o Caddy.
 
+## Notificaciones
+
+Los avisos de contenido nuevo funcionan sin configurar nada: la web crea sus claves la primera vez y envía los avisos a los servicios de Google, Apple y Mozilla, así que el servidor necesita salida a internet por HTTPS (con Docker la tiene por defecto). Hace falta que la web vaya por **HTTPS**, como para instalarla como app.
+
 ## Copias de seguridad
 
 Todo está en el volumen de Docker `datos` (`/data` dentro del contenedor):
@@ -158,11 +162,15 @@ Todo está en el volumen de Docker `datos` (`/data` dentro del contenedor):
 /data/plataforma.db      cuentas, compras, sesiones, ajustes, vídeos y sus claves de cifrado
 /data/videos/<id>/       vídeo convertido (cifrado), miniatura y vista previa
 /data/originals/         archivos originales
+/data/copias/            copias diarias de la base de datos (las hace la web sola; se guardan 14)
+/data/consentimientos/   DNI y contratos de cada vídeo
 ```
 
 **Importante:** sin `plataforma.db` los vídeos convertidos no se pueden descifrar. Guarda siempre la base de datos junto con los vídeos.
 
 ### Copia automática cada noche
+
+La web ya hace sola una copia diaria de la base de datos en `/data/copias`, y puedes descargarlas desde **Ajustes → Copias de seguridad**. Pero esas copias están en el mismo disco que todo lo demás: si el disco falla, se pierden con él. Descarga una de vez en cuando, o deja que el servidor las saque a una carpeta tuya cada noche.
 
 Crea el script una vez (copia el bloque entero):
 

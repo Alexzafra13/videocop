@@ -29,22 +29,26 @@ Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build
 - Se instala como una app («Añadir a pantalla de inicio») y se abre sin la barra del navegador.
 - Aviso automático cuando les quedan 7 días o menos, con el mensaje de WhatsApp ya escrito.
 - **Galerías de fotos** con visor a pantalla completa, y **buscador** con etiquetas.
+- **Seguir viendo**, **Favoritos** y **Mis compras**.
+- **Notificaciones** en el móvil o el ordenador cuando hay contenido nuevo (Web Push, sin servicios de terceros que configurar).
 - Aviso de mayoría de edad (se recuerda una vez aceptado) y páginas de condiciones y privacidad.
 - Vídeos con candado y **vista previa** de unos segundos para lo que aún no tienen, con botón **Comprar** o **Suscribirse** por WhatsApp.
 
 **Para ti**
 - Panel con resumen (activas, caducan pronto, caducadas, vídeos) y barra de navegación inferior en el móvil.
 - Alta de cuentas de 1, 3, 6 o 12 meses con contraseña generada, y botón **Enviar por WhatsApp** con los datos listos.
-- Renovar con un toque (+1, +3, +6 meses o una fecha exacta), avisar por WhatsApp a quien caduca, cambiar contraseña, cerrar su sesión, desactivar o eliminar.
+- Renovar con un toque (+1, +3, +6 meses o una fecha exacta), avisar por WhatsApp a quien caduca (con los precios) y confirmarle la renovación, cambiar contraseña, cerrar su sesión, desactivar o eliminar.
 - **Venta de vídeos sueltos**: cada vídeo puede estar en la suscripción, solo a la venta o en ambas, con su precio. Das acceso a lo comprado desde la cuenta del cliente; también hay cuentas de solo compras.
 - **Vistas previas** automáticas, o eligiendo tú el momento y la duración.
 - **Cuentas de colaborador** para quien hace vídeos contigo: solo ven sus propios vídeos, completos, y, en su panel, cuántas veces se han comprado, lo que les corresponde según su porcentaje y los suscriptores activos (con los nombres ocultos en parte, si quieres).
-- **Ingresos**: precios de cada tarifa, cobros anotados solos al crear o renovar, ventas, resumen de 12 meses, parte de los colaboradores y exportación a Excel. Estadísticas de vistas de cada vídeo.
+- **Ingresos**: precios de cada tarifa, cobros anotados solos al crear o renovar, ventas, gráfica y resumen de 12 meses, resumen del mes anterior en el panel, parte de los colaboradores y exportación a Excel. Estadísticas de vistas de cada vídeo.
 - **Liquidaciones con colaboradores**: lo que les corresponde, lo pagado y lo pendiente, con su historial y su Excel.
 - **Consentimientos** (DNI, contratos) guardados en privado en cada vídeo, y aviso de los que no tienen.
 - **Verificación en dos pasos** para tu cuenta, con códigos de recuperación.
-- Subida de vídeos con barra de progreso; se convierten solos a varias calidades.
-- Miniaturas en HD y siempre en 16:9: los vídeos grabados en vertical se ven enteros sobre un fondo desenfocado, como en las webs de vídeos.
+- Subida de vídeos con barra de progreso, también **varios a la vez**; se convierten solos a varias calidades. **Publicación programada** para el día y la hora que elijas.
+- **Copias de seguridad** diarias que puedes descargar, aviso de **poco espacio** en el disco, tamaño de cada vídeo y borrado de originales.
+- **Registro de actividad** del panel (quién entró, qué se cambió y cuándo).
+- Miniaturas en HD y siempre en 16:9: los vídeos grabados en vertical se ven enteros sobre un fondo desenfocado. Puedes elegir el fotograma o subir tu propia imagen.
 
 **Protección del contenido**
 - Vídeo cifrado (AES-128, una clave por vídeo) que solo se entrega a sesiones con acceso vigente; al caducar, se corta en segundos.
@@ -53,7 +57,7 @@ Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build
 - Sin botón de descarga, sin menú contextual, sin «guardar imagen» al mantener pulsado, sin abrir el vídeo o la clave en otra pestaña, y freno de velocidad.
 - Pantalla tapada al cambiar de ventana o de app y al pulsar las teclas de captura del ordenador; página en blanco al imprimir.
 - Marca de agua con el teléfono del suscriptor y un código de sesión: una etiqueta discreta que aparece en sitios distintos y un mosaico casi invisible por toda la imagen. Se ve también en pantalla completa, incluso en iPhone.
-- Una sola sesión por cuenta, para que no se compartan.
+- Una sola sesión por cuenta, y **detección de cuentas compartidas** (muchas redes o aparatos en 24 h), con aviso o desactivación automática.
 
 Ninguna web puede impedir al 100 % una captura o una grabación de pantalla del móvil. Qué se bloquea, qué no, y por qué la marca de agua es tu mejor aliada: [protección del contenido](docs/proteccion.md).
 
