@@ -143,6 +143,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/videos", s.requireAdminUpload(s.handleUpload))
 	mux.HandleFunc("GET /admin/videos/{id}", s.requireAdmin(s.handleEditVideoPage))
 	mux.HandleFunc("POST /admin/videos/{id}", s.requireAdmin(s.handleEditVideo))
+	mux.HandleFunc("POST /admin/videos/{id}/thumb", s.requireAdmin(s.handleThumbAt))
+	mux.HandleFunc("POST /admin/videos/{id}/thumb/upload", s.requireAdminUpload(s.handleThumbUpload))
 	mux.HandleFunc("POST /admin/albums", s.requireAdminUpload(s.handleCreateAlbum))
 	mux.HandleFunc("POST /admin/videos/{id}/photos", s.requireAdminUpload(s.handleAddPhotos))
 	mux.HandleFunc("POST /admin/photos/{pid}/delete", s.requireAdmin(s.handleDeletePhoto))

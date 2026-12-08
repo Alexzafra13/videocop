@@ -18,6 +18,11 @@
       <textarea id="d" name="description" rows="5" maxlength="5000">{{.Video.Description}}</textarea>
     </div>
     <div class="field">
+      <label for="pub">Publicar el <span class="opt-label">opcional</span></label>
+      <input id="pub" name="publish_at" type="datetime-local" value="{{if .Scheduled}}{{.PublishValue}}{{end}}">
+      <span class="hint">{{if .Scheduled}}Programado: hasta entonces solo lo ves tú. Bórralo para publicarlo ya.{{else}}Vacío = publicado en cuanto esté listo. Pon una fecha para que aparezca ese día a esa hora (hasta entonces solo lo ves tú).{{end}}</span>
+    </div>
+    <div class="field">
       <label for="tg">Etiquetas <span class="opt-label">opcional</span></label>
       <input id="tg" name="tags" type="text" maxlength="600" value="{{.TagList}}" list="tag-list" autocomplete="off" placeholder="por ejemplo: pareja, exterior, lencería">
       <datalist id="tag-list">{{range .AllTags}}<option value="{{.}}">{{end}}</datalist>
@@ -81,6 +86,23 @@
       {{if .Video.Ready}}<a class="btn" href="/v/{{.Video.ID}}">{{if .Video.IsAlbum}}Ver galería{{else}}Ver vídeo{{end}}</a>{{end}}
     </div>
   </form>
+
+  {{if and .Video.Ready (not .Video.IsAlbum)}}
+  <section class="card stack thumb-card" id="miniatura">
+    <h2 class="card-title"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Miniatura</h2>
+    <p class="hint">La imagen que se ve en la galería. Elige un momento del vídeo o sube una imagen tuya (se ajusta sola a 16:9).</p>
+    <form method="post" action="/admin/videos/{{.Video.ID}}/thumb" class="menu-field-row">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input name="at" type="text" inputmode="numeric" placeholder="Momento, p. ej. 1:30" aria-label="Momento del vídeo" autocomplete="off" required>
+      <button type="submit" class="btn btn-small">Usar este momento</button>
+    </form>
+    <form method="post" action="/admin/videos/{{.Video.ID}}/thumb/upload" enctype="multipart/form-data" class="menu-field-row">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Imagen de la miniatura">
+      <button type="submit" class="btn btn-small">Subir imagen</button>
+    </form>
+  </section>
+  {{end}}
 
   {{if .Video.IsAlbum}}
   <section class="card stack" id="fotos">

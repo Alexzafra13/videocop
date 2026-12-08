@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"image"
 	"io"
 	"net/http"
@@ -289,4 +290,71 @@ var albumNotices = map[string]string{
 	"fotos":        "Fotos añadidas.",
 	"foto-borrada": "Foto eliminada.",
 	"portada":      "Portada cambiada.",
+	"miniatura":    "Miniatura cambiada.",
+}
+
+// ---------- miniatura elegida ----------
+
+// handleThumbAt pone de miniatura el fotograma del momento que elige el administrador.
+func (s *Server) handleThumbAt(w http.ResponseWriter, r *http.Request) {
+	v, ok := s.videoFromPath(w, r)
+	if !ok {
+		return
+	}
+	at, ok := parseClock(strings.TrimSpace(r.PostFormValue("at")))
+	if !ok || v.IsAlbum() {
+		s.renderError(w, r, http.StatusBadRequest, "Escribe el momento como minutos:segundos, por ejemplo 1:30.")
+		return
+	}
+	if err := s.worker.ThumbAt(v.ID, at); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.audit(r, "video", "Cambió la miniatura de «"+v.Title+"»")
+	redirect(w, r, "/admin/videos/"+v.ID+"?ok=miniatura")
+}
+
+// handleThumbUpload pone de miniatura una imagen subida (ajustada a 16:9).
+func (s *Server) handleThumbUpload(w http.ResponseWriter, r *http.Request) {
+	v, ok := s.videoFromPath(w, r)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxPhotoBytes+(1<<20))
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		s.renderError(w, r, http.StatusBadRequest, "La imagen supera los 40 MB.")
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+	if !validCSRF(sessionFrom(r), r.FormValue("csrf")) {
+		s.renderError(w, r, http.StatusForbidden, "La página ha caducado. Recarga e inténtalo de nuevo.")
+		return
+	}
+	f, _, err := r.FormFile("image")
+	if err != nil {
+		s.renderError(w, r, http.StatusBadRequest, "Elige una imagen.")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxPhotoBytes))
+	if err != nil {
+		s.renderError(w, r, http.StatusBadRequest, uploadErr(err))
+		return
+	}
+	s.photoMu.Lock()
+	img, err := transcode.DecodePhoto(data)
+	if err == nil {
+		err = s.worker.SaveCover(v.ID, img)
+	}
+	s.photoMu.Unlock()
+	if errors.Is(err, transcode.ErrNotImage) {
+		s.renderError(w, r, http.StatusBadRequest, "Usa una imagen JPEG, PNG o WebP.")
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.audit(r, "video", "Subió una miniatura para «"+v.Title+"»")
+	redirect(w, r, "/admin/videos/"+v.ID+"?ok=miniatura")
 }

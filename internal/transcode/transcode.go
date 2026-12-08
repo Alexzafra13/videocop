@@ -418,6 +418,11 @@ func makeThumb(ctx context.Context, src, dst string, duration float64, extra ...
 	if at > 30 {
 		at = 30
 	}
+	return makeThumbAt(ctx, src, dst, at, extra...)
+}
+
+// makeThumbAt hace la miniatura con el fotograma del segundo at.
+func makeThumbAt(ctx context.Context, src, dst string, at float64, extra ...string) error {
 	args := append([]string{"-hide_banner", "-nostdin", "-y"}, extra...)
 	args = append(args, "-ss", strconv.FormatFloat(at, 'f', 2, 64), "-i", src,
 		"-frames:v", "1", "-filter_complex", thumbFilter, "-q:v", "3", dst)

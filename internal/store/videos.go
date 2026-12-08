@@ -40,6 +40,15 @@ type Video struct {
 
 	Kind   string // KindVideo o KindPhotos
 	Photos int    // número de fotos (galerías)
+
+	// Publicación programada: hasta PublishAt solo lo ve el administrador.
+	PublishAt  time.Time // cero = al estar listo
+	UploadedAt time.Time // cuándo se subió (CreatedAt es cuándo se publica)
+}
+
+// Published indica si ya se puede ver en la web.
+func (v *Video) Published(now time.Time) bool {
+	return v.Ready() && (v.PublishAt.IsZero() || !v.PublishAt.After(now))
 }
 
 // Tipos de contenido.
@@ -91,7 +100,7 @@ func (v *Video) PreviewAt() (start, length float64) {
 	return start, length
 }
 
-const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready, tags, kind,
+const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready, tags, kind, publish_at,
 	(SELECT COUNT(*) FROM photos WHERE photos.album_id = videos.id)`
 
 func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
@@ -99,8 +108,9 @@ func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 	var created int64
 	var pready int
 	var tags string
+	var publishAt int64
 	err := row.Scan(&v.ID, &v.Title, &v.Description, &v.Status, &v.Progress, &v.Duration, &v.Error, &v.Key, &v.SourceName, &created,
-		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready, &tags, &v.Kind, &v.Photos)
+		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready, &tags, &v.Kind, &publishAt, &v.Photos)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -108,6 +118,13 @@ func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 		return nil, err
 	}
 	v.CreatedAt = fromUnix(created)
+	v.UploadedAt = v.CreatedAt
+	if publishAt > 0 {
+		v.PublishAt = fromUnix(publishAt)
+		if publishAt > created {
+			v.CreatedAt = v.PublishAt // en la web sale con la fecha de publicación
+		}
+	}
 	v.PreviewReady = pready == 1
 	if tags != "" {
 		v.Tags = strings.Split(tags, ",")
@@ -153,13 +170,15 @@ func (s *Store) ListVideos(readyOnly, oldestFirst bool) ([]*Video, error) {
 	var args []any
 	if readyOnly {
 		// Las galerías sin fotos no se publican.
-		q += ` WHERE status = ? AND (kind <> 'photos' OR EXISTS (SELECT 1 FROM photos WHERE photos.album_id = videos.id))`
-		args = append(args, StatusReady)
+		// Las galerías sin fotos y lo programado para más adelante no se publican.
+		q += ` WHERE status = ? AND (kind <> 'photos' OR EXISTS (SELECT 1 FROM photos WHERE photos.album_id = videos.id))
+			AND publish_at <= ?`
+		args = append(args, StatusReady, unix(s.now()))
 	}
 	if oldestFirst {
-		q += ` ORDER BY created_at ASC, id ASC`
+		q += ` ORDER BY MAX(created_at, publish_at) ASC, id ASC`
 	} else {
-		q += ` ORDER BY created_at DESC, id DESC`
+		q += ` ORDER BY MAX(created_at, publish_at) DESC, id DESC`
 	}
 	rows, err := s.db.Query(q, args...)
 	if err != nil {
@@ -221,6 +240,15 @@ func (s *Store) UpdateVideoMeta(id, title, description string) error {
 
 func (s *Store) DeleteVideo(id string) error {
 	return s.execOne(`DELETE FROM videos WHERE id = ?`, id)
+}
+
+// SetPublishAt programa la publicación (cero = ya).
+func (s *Store) SetPublishAt(id string, at time.Time) error {
+	var n int64
+	if !at.IsZero() {
+		n = unix(at)
+	}
+	return s.execOne(`UPDATE videos SET publish_at = ? WHERE id = ?`, n, id)
 }
 
 // SetVideoTags guarda las etiquetas del vídeo (ya normalizadas).

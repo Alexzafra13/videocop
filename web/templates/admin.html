@@ -238,10 +238,11 @@
             <input type="hidden" name="csrf" value="{{.CSRF}}">
             <label class="drop" for="vf">
               <svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>
-              <span class="drop-title">Elige el archivo de vídeo</span>
+              <span class="drop-title">Elige uno o varios vídeos</span>
               <span class="drop-name hint">MP4, MOV, MKV… máximo {{printf "%.0f" .MaxUploadGB}} GB</span>
-              <input id="vf" name="file" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.avi" required>
+              <input id="vf" name="file" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.avi" required multiple>
             </label>
+            <div class="stack" data-single>
             <div class="field">
               <label for="vt">Título</label>
               <input id="vt" name="title" type="text" maxlength="200" placeholder="Si lo dejas vacío se usa el nombre del archivo">
@@ -250,12 +251,13 @@
               <label for="vd">Descripción <span class="opt-label">opcional</span></label>
               <textarea id="vd" name="description" rows="3" maxlength="5000"></textarea>
             </div>
+            </div>
             <div class="upload-progress" hidden>
               <progress max="100" value="0"></progress>
               <span class="upload-progress-text">0 %</span>
             </div>
             <p class="alert alert-error upload-error" role="alert" hidden></p>
-            <p class="hint">Se convierte sola a vídeo cifrado en varias calidades. Puedes seguir usando el panel mientras tanto.</p>
+            <p class="hint">Se convierten solos a vídeo cifrado en varias calidades, uno detrás de otro. Puedes elegir varios a la vez; luego pon el título, el acceso y la fecha de publicación de cada uno desde ✏️.</p>
             <button type="submit" class="btn btn-primary btn-block btn-lg">Subir</button>
           </form>
         </div>
@@ -272,6 +274,7 @@
           <div class="acc-name">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
           <div class="acc-sub">
             {{if eq .Status "ready"}}<span>{{if .IsAlbum}}Galería · {{.Photos}} {{if eq .Photos 1}}foto{{else}}fotos{{end}}{{else}}{{duracion .Duration}}{{end}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>{{with index $.Usage.PerVideo .ID}}<span class="sep" aria-hidden="true">·</span><span>{{tamano .}}</span>{{end}}{{with index $.Views .ID}}<span class="sep" aria-hidden="true">·</span><span>{{.Views}} {{if eq .Views 1}}vista{{else}}vistas{{end}}</span>{{end}}
+              {{if .PublishAt.After $.Now}}<span class="tag tag-warn">Programado · {{fechaHora .PublishAt}}</span>{{end}}
               {{if not (index $.DocCounts .ID)}}<a class="tag tag-warn" href="/admin/videos/{{.ID}}#consentimientos" title="Sin documentos de consentimiento">Sin consentimiento</a>{{end}}
               {{if eq .Access "buy"}}<span class="tag tag-buy">Venta · {{precio .PriceCents}}</span>{{else if eq .Access "both"}}<span class="tag tag-buy">Suscripción + venta · {{precio .PriceCents}}</span>{{end}}
             {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>

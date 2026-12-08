@@ -63,6 +63,12 @@ func (s *Server) visibleTo(u *store.User, videos []*store.Video) ([]*store.Video
 
 // mayList indica si la cuenta puede ver que el vídeo existe (página, miniatura, vista previa).
 func (s *Server) mayList(u *store.User, videoID string) bool {
+	if u.IsAdmin {
+		return true
+	}
+	if v, err := s.store.GetVideo(videoID); err == nil && !v.Published(s.store.Now()) {
+		return false // programado para más adelante
+	}
 	return !u.IsCollab() || s.store.IsCollaborator(u.ID, videoID)
 }
 

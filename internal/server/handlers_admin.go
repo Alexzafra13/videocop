@@ -149,6 +149,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"Views":           views,
 		"MonthIncome":     monthIncome,
 		"Usage":           s.diskUsage(videos, false),
+		"Now":             s.store.Now(),
 		"MonthName":       mesesLargos[s.store.Now().In(s.cfg.Location).Month()-1],
 		"Prices":          s.planPrices(),
 		"Subscribers":     rows,
@@ -565,7 +566,9 @@ func (s *Server) handleEditVideoPage(w http.ResponseWriter, r *http.Request) {
 		notice = albumNotices[r.URL.Query().Get("ok")]
 	}
 	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{
-		"Video": v, "Collabs": opts, "AllTags": popularTags(all, 0), "TagList": strings.Join(v.Tags, ", "), "Consents": docs, "ConsentKinds": consentKinds,
+		"Video": v, "Collabs": opts, "AllTags": popularTags(all, 0), "TagList": strings.Join(v.Tags, ", "),
+		"Scheduled":    v.PublishAt.After(s.store.Now()),
+		"PublishValue": v.PublishAt.In(s.cfg.Location).Format("2006-01-02T15:04"), "Consents": docs, "ConsentKinds": consentKinds,
 		"Notice": notice, "Photos": photos,
 	})
 }
@@ -606,6 +609,18 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 		}
 		pstart = sec
 	}
+	// Publicación programada (vacío = publicarlo ya).
+	var publishAt time.Time
+	if in := strings.TrimSpace(r.PostFormValue("publish_at")); in != "" {
+		t, err := time.ParseInLocation("2006-01-02T15:04", in, s.cfg.Location)
+		if err != nil {
+			s.renderError(w, r, http.StatusBadRequest, "La fecha de publicación no es válida.")
+			return
+		}
+		if t.After(s.store.Now()) {
+			publishAt = t
+		}
+	}
 	// Colaboradores marcados, cada uno con su porcentaje de las ventas.
 	var collabShares map[int64]int
 	if r.PostFormValue("collabs") == "1" {
@@ -626,6 +641,12 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 	if err := s.store.UpdateVideoMeta(v.ID, title, description); err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	if !publishAt.Equal(v.PublishAt) && !(publishAt.IsZero() && !v.PublishAt.After(s.store.Now())) {
+		if err := s.store.SetPublishAt(v.ID, publishAt); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	if err := s.store.SetVideoTags(v.ID, parseTags(r.PostFormValue("tags"))); err != nil {
 		s.serverError(w, r, err)

@@ -99,17 +99,24 @@
     sections.forEach(function (s) { io.observe(s); });
   }
 
-  // Subida de vídeo con barra de progreso.
+  // Subida de vídeos con barra de progreso: uno o varios, de uno en uno.
   var form = document.getElementById("upload-form");
+  function sizeText(n) {
+    return n / 1073741824 >= 1 ? (n / 1073741824).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1048576)) + " MB";
+  }
   if (form) {
     var fileInput = form.querySelector("input[type=file]");
     var drop = form.querySelector(".drop");
+    var titleField = form.querySelector("[data-single]");
     fileInput.addEventListener("change", function () {
-      var f = fileInput.files && fileInput.files[0];
-      if (!f) return;
+      var fs = fileInput.files;
+      if (!fs || !fs.length) return;
       drop.classList.add("has-file");
-      drop.querySelector(".drop-title").textContent = f.name;
-      drop.querySelector(".drop-name").textContent = (f.size / 1073741824 >= 1 ? (f.size / 1073741824).toFixed(1) + " GB" : Math.round(f.size / 1048576) + " MB") + " · toca para cambiarlo";
+      var total = 0;
+      for (var i = 0; i < fs.length; i++) total += fs[i].size;
+      drop.querySelector(".drop-title").textContent = fs.length === 1 ? fs[0].name : fs.length + " vídeos";
+      drop.querySelector(".drop-name").textContent = sizeText(total) + " · toca para cambiar" + (fs.length > 1 ? " · el título será el nombre de cada archivo" : "");
+      if (titleField) titleField.hidden = fs.length > 1;
     });
   }
   if (form && window.FormData && window.XMLHttpRequest) {
@@ -127,50 +134,77 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (uploading) return;
-      var file = form.querySelector("input[type=file]");
-      if (!file.files.length) { file.focus(); return; }
-
-      var xhr = new XMLHttpRequest();
-      xhr.open("POST", form.action);
-      xhr.setRequestHeader("X-Requested-With", "fetch");
-      xhr.setRequestHeader("X-CSRF-Token", form.getAttribute("data-csrf"));
-      xhr.responseType = "json";
-
-      xhr.upload.addEventListener("progress", function (ev) {
-        if (!ev.lengthComputable) return;
-        var pct = Math.floor((ev.loaded / ev.total) * 100);
-        bar.value = pct;
-        label.textContent = pct < 100 ? pct + " %" : "Guardando…";
-      });
-      xhr.addEventListener("load", function () {
-        uploading = false;
-        var res = xhr.response || {};
-        if (xhr.status >= 200 && xhr.status < 300 && res.redirect) {
-          // Marca de tiempo para forzar la recarga aunque la URL sea la misma.
-          var parts = res.redirect.split("#");
-          window.location.href = parts[0] + "&t=" + Date.now() + (parts[1] ? "#" + parts[1] : "");
-          return;
-        }
-        fail(res.error || "No se pudo subir el vídeo (código " + xhr.status + ").");
-      });
-      xhr.addEventListener("error", function () { uploading = false; fail("Se ha perdido la conexión durante la subida."); });
+      var input = form.querySelector("input[type=file]");
+      var files = Array.prototype.slice.call(input.files || []);
+      if (!files.length) { input.focus(); return; }
+      var done = 0, failed = [], lastRedirect = "";
 
       function fail(msg) {
         errBox.textContent = msg;
         errBox.hidden = false;
-        box.hidden = true;
+      }
+      function finish() {
+        uploading = false;
         submit.disabled = false;
         submit.textContent = "Subir";
+        if (failed.length) {
+          box.hidden = true;
+          fail((done ? done + " subido(s). " : "") + "No se pudo subir: " + failed.join("; "));
+          if (!done) return;
+        }
+        if (lastRedirect) {
+          var parts = lastRedirect.split("#");
+          var go = function () { window.location.href = parts[0] + "&t=" + Date.now() + (parts[1] ? "#" + parts[1] : ""); };
+          if (failed.length) setTimeout(go, 4000); else go();
+        }
+      }
+      function next(i) {
+        if (i >= files.length) { finish(); return; }
+        var f = files[i];
+        var fd = new FormData();
+        fd.append("csrf", form.getAttribute("data-csrf"));
+        if (files.length === 1) {
+          fd.append("title", form.querySelector("[name=title]").value);
+          fd.append("description", form.querySelector("[name=description]").value);
+        }
+        fd.append("file", f, f.name);
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", form.action);
+        xhr.setRequestHeader("X-Requested-With", "fetch");
+        xhr.setRequestHeader("X-CSRF-Token", form.getAttribute("data-csrf"));
+        xhr.responseType = "json";
+        var prefix = files.length > 1 ? (i + 1) + " de " + files.length + " · " : "";
+        xhr.upload.addEventListener("progress", function (ev) {
+          if (!ev.lengthComputable) return;
+          var pct = Math.floor((ev.loaded / ev.total) * 100);
+          bar.value = pct;
+          label.textContent = prefix + (pct < 100 ? pct + " %" : "Guardando…");
+        });
+        xhr.addEventListener("load", function () {
+          var res = xhr.response || {};
+          if (xhr.status >= 200 && xhr.status < 300 && res.redirect) {
+            done++;
+            lastRedirect = res.redirect;
+          } else {
+            failed.push(f.name + " (" + (res.error || "código " + xhr.status) + ")");
+          }
+          next(i + 1);
+        });
+        xhr.addEventListener("error", function () {
+          failed.push(f.name + " (se perdió la conexión)");
+          next(i + 1);
+        });
+        bar.value = 0;
+        label.textContent = prefix + "0 %";
+        xhr.send(fd);
       }
 
       errBox.hidden = true;
       box.hidden = false;
-      bar.value = 0;
-      label.textContent = "0 %";
       submit.disabled = true;
       submit.textContent = "Subiendo… no cierres esta página";
       uploading = true;
-      xhr.send(new FormData(form));
+      next(0);
     });
   }
 

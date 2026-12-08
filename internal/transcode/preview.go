@@ -2,6 +2,7 @@ package transcode
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image/jpeg"
 	"os"
@@ -45,6 +46,13 @@ func (w *Worker) localPlaylist(v *store.Video) (string, func(), error) {
 	tmpDir, err := os.MkdirTemp(filepath.Join(w.dataDir, "tmp"), "hls-")
 	if err != nil {
 		return "", nil, err
+	}
+	// Rutas absolutas: FFmpeg resuelve las relativas desde la carpeta de la lista.
+	if abs, err := filepath.Abs(tmpDir); err == nil {
+		tmpDir = abs
+	}
+	if abs, err := filepath.Abs(src); err == nil {
+		src = abs
 	}
 	cleanup := func() { os.RemoveAll(tmpDir) }
 	keyFile := filepath.Join(tmpDir, "key")
@@ -116,6 +124,31 @@ func (w *Worker) RequestThumb(id string) {
 		}
 		w.log.Info("miniatura actualizada", "id", id)
 	}()
+}
+
+// ThumbAt rehace la miniatura con el fotograma del segundo at (lo elige el administrador).
+func (w *Worker) ThumbAt(id string, at float64) error {
+	w.previewMu.Lock()
+	defer w.previewMu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	v, err := w.store.GetVideo(id)
+	if err != nil || !v.Ready() || v.IsAlbum() {
+		return errors.New("el vídeo no está listo")
+	}
+	if at < 0 || at > v.Duration {
+		at = v.Duration / 2
+	}
+	local, cleanup, err := w.localPlaylist(v)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	tmp := filepath.Join(filepath.Dir(local), "thumb.jpg")
+	if err := makeThumbAt(ctx, local, tmp, at, hlsInput...); err != nil {
+		return err
+	}
+	return os.Rename(tmp, w.ThumbPath(id))
 }
 
 func (w *Worker) makePreview(ctx context.Context, id string) error {
