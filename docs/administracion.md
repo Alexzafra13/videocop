@@ -67,6 +67,10 @@ Arriba, las tarjetas resumen cuántas cuentas están activas, cuántas caducan e
 - **Desactivar cuenta**: no puede entrar ni ver nada, pero conservas la cuenta para reactivarla.
 - **Eliminar cuenta**: definitivo.
 
+### Cuentas sospechosas
+
+Si una cuenta intenta descargar los vídeos con un programa o una extensión, el panel muestra un **aviso rojo arriba** y la cuenta sale marcada como **Sospechosa**, con el motivo y cuándo pasó. Lo habitual es **Cerrar su sesión** y darle una **Nueva contraseña**, o **Desactivarla** si se repite. Si fue un malentendido, en su menú ⋯ tienes **Quitar aviso de descarga**. Más detalles en [protección del contenido](proteccion.md#avisos-de-descarga).
+
 ### Una sesión por cuenta
 
 Cada cuenta solo puede estar abierta en un dispositivo. Si entra en otro, el anterior se cierra con el aviso *«puede que hayas entrado desde otro dispositivo»*. Así se desaniman las cuentas compartidas. Si alguien se queja de que «le echa» a menudo, probablemente esté compartiendo la cuenta.

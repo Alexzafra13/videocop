@@ -16,7 +16,9 @@ type User struct {
 	Disabled   bool
 	CreatedAt  time.Time
 	LastSeenAt time.Time
-	Phone      string // WhatsApp del suscriptor, solo dígitos con prefijo de país (opcional)
+	Phone      string    // WhatsApp del suscriptor, solo dígitos con prefijo de país (opcional)
+	Alert      string    // aviso de actividad sospechosa (intento de descarga), vacío si no hay
+	AlertAt    time.Time // cuándo se detectó por última vez
 	hash       string
 }
 
@@ -32,13 +34,13 @@ func (u *User) HasAccess(now time.Time) bool {
 // tiempo de respuesta no revele si un nombre de usuario existe.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("contraseña-de-relleno"), bcrypt.DefaultCost)
 
-const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone`
+const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone, alert, alert_at`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
 	var isAdmin, disabled int
-	var exp, created, seen int64
-	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone); err != nil {
+	var exp, created, seen, alertAt int64
+	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone, &u.Alert, &alertAt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -49,6 +51,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u.ExpiresAt = fromUnix(exp)
 	u.CreatedAt = fromUnix(created)
 	u.LastSeenAt = fromUnix(seen)
+	u.AlertAt = fromUnix(alertAt)
 	return &u, nil
 }
 
@@ -184,4 +187,14 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// SetAlert anota en la cuenta un aviso de actividad sospechosa para el panel.
+func (s *Store) SetAlert(id int64, alert string, at time.Time) error {
+	return s.execOne(`UPDATE users SET alert = ?, alert_at = ? WHERE id = ? AND is_admin = 0`, alert, at.Unix(), id)
+}
+
+// ClearAlert quita el aviso de actividad sospechosa.
+func (s *Store) ClearAlert(id int64) error {
+	return s.execOne(`UPDATE users SET alert = '', alert_at = 0 WHERE id = ? AND is_admin = 0`, id)
 }

@@ -134,8 +134,9 @@ func (s *Server) requireMedia(h http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, "No autorizado", http.StatusForbidden)
 			return
 		}
-		// Bloquea el uso desde otras webs (hotlinking).
-		if site := r.Header.Get("Sec-Fetch-Site"); site == "cross-site" {
+		// Bloquea el uso desde otras webs (hotlinking) y las peticiones que no salen
+		// de ninguna página («none»: extensiones del navegador, dirección pegada…).
+		if site := r.Header.Get("Sec-Fetch-Site"); site == "cross-site" || site == "none" {
 			http.Error(w, "No autorizado", http.StatusForbidden)
 			return
 		}

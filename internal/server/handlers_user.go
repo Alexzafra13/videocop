@@ -1,6 +1,7 @@
 package server
 
 import (
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -67,7 +68,9 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	if len(more) > 12 {
 		more = more[:12]
 	}
-	s.render(w, r, "player.html", http.StatusOK, map[string]any{"Video": v, "More": more})
+	ticket, mask := s.tickets.issue(sessionFrom(r).TokenHash, v.ID, s.store.Now())
+	w.Header().Set("Cache-Control", "no-store")
+	s.render(w, r, "player.html", http.StatusOK, map[string]any{"Video": v, "More": more, "Ticket": ticket, "TicketMask": mask})
 }
 
 // handleMedia sirve listas HLS y segmentos (cifrados) tras comprobar el acceso.
@@ -82,6 +85,10 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	code, inQuery := ticketFrom(r)
+	if !s.ticketOK(w, r, code, id) {
+		return
+	}
 	f, err := os.Open(filepath.Join(s.worker.HLSDir(id), filepath.FromSlash(file)))
 	if err != nil {
 		http.NotFound(w, r)
@@ -94,13 +101,24 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasSuffix(file, ".ts") && !s.segLimiter.allow(sessionFrom(r).TokenHash, time.Now()) {
+		s.suspect(sessionFrom(r).User.ID, suspKindThrottled)
 		w.Header().Set("Retry-After", "2")
 		http.Error(w, "Demasiadas peticiones", http.StatusTooManyRequests)
 		return
 	}
 	if strings.HasSuffix(file, ".m3u8") {
 		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
-		w.Header().Set("Cache-Control", "private, no-cache")
+		w.Header().Set("Cache-Control", "private, no-store")
+		if inQuery {
+			// Reproductor nativo: cada dirección de la lista tiene que llevar el ticket.
+			body, err := io.ReadAll(io.LimitReader(f, 4<<20))
+			if err != nil {
+				http.Error(w, "Error", http.StatusInternalServerError)
+				return
+			}
+			io.WriteString(w, rewritePlaylist(string(body), code))
+			return
+		}
 	} else {
 		w.Header().Set("Content-Type", "video/mp2t")
 		w.Header().Set("Cache-Control", "private, max-age=3600")
@@ -120,9 +138,45 @@ func (s *Server) handleKey(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	code, inQuery := ticketFrom(r)
+	if !s.ticketOK(w, r, code, id) {
+		return
+	}
+	pt, _ := s.tickets.check(code, sessionFrom(r).TokenHash, id, s.store.Now())
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Write(v.Key)
+	if inQuery {
+		// Solo el reproductor nativo de Apple recibe la clave tal cual: no puede quitar máscaras.
+		if !appleNative(r) {
+			s.suspect(sessionFrom(r).User.ID, suspKindNoTicket)
+			http.Error(w, "No autorizado", http.StatusForbidden)
+			return
+		}
+		w.Write(v.Key)
+		return
+	}
+	out := make([]byte, len(v.Key))
+	for i := range out {
+		out[i] = v.Key[i] ^ pt.mask[i%len(pt.mask)]
+	}
+	w.Write(out)
+}
+
+// ticketOK comprueba el ticket de reproducción. Sin ticket es lo que hace un
+// programa de descarga (se cuenta como sospechoso); con uno caducado, lo normal
+// tras un rato o un reinicio del servidor: el reproductor recarga la página.
+func (s *Server) ticketOK(w http.ResponseWriter, r *http.Request, code, video string) bool {
+	sess := sessionFrom(r)
+	if code == "" {
+		s.suspect(sess.User.ID, suspKindNoTicket)
+		http.Error(w, "No autorizado", http.StatusForbidden)
+		return false
+	}
+	if _, ok := s.tickets.check(code, sess.TokenHash, video, s.store.Now()); !ok {
+		http.Error(w, "Ticket caducado", http.StatusPreconditionFailed)
+		return false
+	}
+	return true
 }
 
 func (s *Server) handleThumb(w http.ResponseWriter, r *http.Request) {

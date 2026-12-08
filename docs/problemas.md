@@ -26,6 +26,9 @@ Pon tu número en **Ajustes → WhatsApp**. El botón «Renovar» solo aparece a
 **El botón de WhatsApp dice que el número no existe.**
 Revisa el prefijo del país en el número guardado (en Ajustes o en el menú ⋯ de la cuenta).
 
+**Una cuenta sale como «Sospechosa».**
+Ha pedido el vídeo con un programa o extensión de descarga, o mucho más rápido de lo normal. Mira [cuentas sospechosas](administracion.md#cuentas-sospechosas).
+
 **Los suscriptores no pueden instalarla como app.**
 Hace falta HTTPS. En iPhone, solo desde Safari.
 

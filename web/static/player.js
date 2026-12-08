@@ -126,11 +126,55 @@
     } catch (e) {}
   }
 
+  // Ticket de reproducción: el servidor solo entrega el vídeo a quien lo lleva, y
+  // la clave llega enmascarada; aquí se le quita la máscara.
+  var ticket = root.getAttribute("data-pt") || "";
+  var mask = (function (pk) {
+    try {
+      var b = atob(pk.replace(/-/g, "+").replace(/_/g, "/"));
+      var t = atob(ticket.replace(/-/g, "+").replace(/_/g, "/"));
+      var m = new Uint8Array(16);
+      for (var i = 0; i < 16; i++) m[i] = b.charCodeAt(i) ^ t.charCodeAt(15 - i);
+      return m;
+    } catch (e) { return null; }
+  })(root.getAttribute("data-pk") || "");
+  root.removeAttribute("data-pk");
+
+  function ticketLoader() {
+    var Base = window.Hls.DefaultConfig.loader;
+    return class extends Base {
+      load(context, config, callbacks) {
+        if (mask && /\/key\//.test(context.url)) {
+          var ok = callbacks.onSuccess;
+          callbacks = Object.assign({}, callbacks, {
+            onSuccess: function (resp, stats, ctx, nd) {
+              var d = new Uint8Array(resp.data.slice(0));
+              for (var i = 0; i < d.length; i++) d[i] ^= mask[i % 16];
+              resp.data = d.buffer;
+              ok(resp, stats, ctx, nd);
+            }
+          });
+        }
+        super.load(context, config, callbacks);
+      }
+    };
+  }
+
+  function reloadKeepingPlace() {
+    try { localStorage.setItem(videoKey, String(video.currentTime || 0)); } catch (e) {}
+    location.reload();
+  }
+
   function load() {
     if (loaded) return;
     loaded = true;
     if (window.Hls && window.Hls.isSupported()) {
       hls = new window.Hls({
+        loader: ticketLoader(),
+        xhrSetup: function (xhr, url) {
+          xhr.open("GET", url, true);
+          xhr.setRequestHeader("X-Play-Ticket", ticket);
+        },
         enableWorker: true,
         capLevelToPlayerSize: true,
         startLevel: -1,
@@ -144,6 +188,12 @@
       hls.on(window.Hls.Events.ERROR, function (_, data) {
         if (!data.fatal) return;
         var code = data.response && data.response.code;
+        if (code === 412) {
+          // El ticket ha caducado (página abierta mucho rato o servidor reiniciado).
+          hls.destroy();
+          reloadKeepingPlace();
+          return;
+        }
         if (code === 403 || code === 401) {
           showError("Tu sesión ha terminado o se ha abierto en otro dispositivo. Recarga la página para volver a entrar.");
           hls.destroy();
@@ -161,8 +211,8 @@
       hls.loadSource(src);
       hls.attachMedia(video);
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      // Safari en iPhone: reproducción HLS nativa.
-      video.src = src;
+      // Safari en iPhone antiguos: reproducción HLS nativa (el ticket va en la dirección).
+      video.src = src + "?t=" + encodeURIComponent(ticket);
       video.play().catch(function () {});
     } else {
       showError("Tu navegador no puede reproducir este vídeo. Prueba con Chrome, Safari, Firefox o Edge actualizados.");

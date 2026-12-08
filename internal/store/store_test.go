@@ -143,8 +143,10 @@ func TestMigrateAddsPhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.db.Exec(`ALTER TABLE users DROP COLUMN phone`); err != nil {
-		t.Fatal(err)
+	for _, c := range []string{"phone", "alert", "alert_at"} {
+		if _, err := st.db.Exec(`ALTER TABLE users DROP COLUMN ` + c); err != nil {
+			t.Fatal(err)
+		}
 	}
 	st.Close()
 
@@ -162,5 +164,16 @@ func TestMigrateAddsPhone(t *testing.T) {
 	}
 	if u, _ = st.GetUser(u.ID); u.Phone != "34600111222" {
 		t.Fatalf("teléfono = %q", u.Phone)
+	}
+	at := time.Unix(1_800_000_000, 0)
+	if err := st.SetAlert(u.ID, "aviso", at); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ = st.GetUser(u.ID); u.Alert != "aviso" || !u.AlertAt.Equal(at) {
+		t.Fatalf("aviso = %q %v", u.Alert, u.AlertAt)
+	}
+	st.ClearAlert(u.ID)
+	if u, _ = st.GetUser(u.ID); u.Alert != "" {
+		t.Fatalf("el aviso debería haberse quitado")
 	}
 }

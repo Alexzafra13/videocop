@@ -5,6 +5,8 @@
 <main class="wrap page admin">
   {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
 
+  {{if .AlertCount}}<p class="alert alert-danger" role="alert"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span><strong>{{if eq .AlertCount 1}}Una cuenta ha intentado{{else}}{{.AlertCount}} cuentas han intentado{{end}} descargar vídeos.</strong> {{if eq .AlertCount 1}}Revísala abajo: puedes cerrarle la sesión, cambiarle la contraseña o desactivarla.{{else}}Revísalas abajo: puedes cerrarles la sesión, cambiarles la contraseña o desactivarlas.{{end}}</span></p>{{end}}
+
   <div class="stats" role="list">
     <div class="stat" role="listitem"><span class="stat-n">{{.Active}}</span><span class="stat-l">Activas</span></div>
     <div class="stat{{if .SoonCount}} stat-warn{{end}}" role="listitem"><span class="stat-n">{{.SoonCount}}</span><span class="stat-l">Caducan en 7 días</span></div>
@@ -57,14 +59,16 @@
     {{if .Subscribers}}
     <ul class="rows" role="list">
       {{range .Subscribers}}
-      <li class="acc{{if .Disabled}} is-off{{else if .Expired}} is-expired{{else if .Soon}} is-soon{{end}}">
+      <li class="acc{{if .Alert}} is-alert{{end}}{{if .Disabled}} is-off{{else if .Expired}} is-expired{{else if .Soon}} is-soon{{end}}">
         <span class="avatar" aria-hidden="true">{{inicial .Username}}</span>
         <div class="acc-main">
           <div class="acc-name">{{.Username}}
             {{if .Disabled}}<span class="tag">Desactivada</span>
             {{else if .Expired}}<span class="tag tag-accent">Caducada</span>
             {{else if .Soon}}<span class="tag tag-warn">{{if eq .DaysLeft 1}}Hoy o mañana{{else}}{{.DaysLeft}} días{{end}}</span>{{end}}
+            {{if .Alert}}<span class="tag tag-danger">Sospechosa</span>{{end}}
           </div>
+          {{if .Alert}}<p class="acc-alert">{{.Alert}} · {{hace .AlertAt}}</p>{{end}}
           <div class="acc-sub">
             <span>Hasta {{fecha .ExpiresAt}}</span>
             <span class="sep" aria-hidden="true">·</span>
@@ -113,6 +117,10 @@
                 </div>
               </form>
               {{with .Remind}}<a class="menu-item menu-wa" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Avisar de la renovación</a>{{end}}
+              {{if .Alert}}<form method="post" action="/admin/users/{{.ID}}/alert/clear">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Quitar aviso de descarga</button>
+              </form>{{end}}
               <form method="post" action="/admin/users/{{.ID}}/password" data-confirm="¿Generar una contraseña nueva para {{.Username}}? La actual dejará de funcionar.">
                 <input type="hidden" name="csrf" value="{{$.CSRF}}">
                 <button type="submit" class="menu-item">Nueva contraseña</button>

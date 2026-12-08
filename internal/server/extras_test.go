@@ -115,7 +115,8 @@ func TestMediaNotOpenableDirectly(t *testing.T) {
 			t.Errorf("%s abierto como página: %d, quiero 403", p, res.StatusCode)
 		}
 	}
-	res, _ := e.get(c, "/key/0123456789abcdef", "Sec-Fetch-Dest", "empty", "Sec-Fetch-Site", "same-origin")
+	tk, _ := e.ticket(c, "0123456789abcdef")
+	res, _ := e.get(c, "/key/0123456789abcdef", "X-Play-Ticket", tk, "Sec-Fetch-Dest", "empty", "Sec-Fetch-Site", "same-origin")
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("el reproductor debe poder pedir la clave: %d", res.StatusCode)
 	}

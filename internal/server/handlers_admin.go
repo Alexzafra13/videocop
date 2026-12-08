@@ -32,6 +32,7 @@ var notices = map[string]string{
 	"reintentando":  "Vídeo en cola de nuevo.",
 	"video-borrado": "Vídeo eliminado.",
 	"whatsapp":      "WhatsApp guardado.",
+	"aviso":         "Aviso quitado.",
 }
 
 type subscriberRow struct {
@@ -55,9 +56,12 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.store.Now()
 	rows := make([]subscriberRow, 0, len(users))
-	active, expired, disabled, soon := 0, 0, 0, 0
+	active, expired, disabled, soon, alerts := 0, 0, 0, 0, 0
 	for _, u := range users {
 		row := subscriberRow{User: u}
+		if u.Alert != "" {
+			alerts++
+		}
 		switch {
 		case u.Disabled:
 			disabled++
@@ -88,6 +92,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"ExpiredCount":    expired,
 		"SoonCount":       soon,
 		"DisabledCount":   disabled,
+		"AlertCount":      alerts,
 		"Videos":          videos,
 		"Notice":          notices[r.URL.Query().Get("ok")],
 		"SuggestPassword": generatePassword(),
@@ -159,6 +164,19 @@ func (s *Server) renderCredentials(w http.ResponseWriter, r *http.Request, title
 		"SendLink":   s.credentialsLink(u, password, loginURL),
 		"PhoneLabel": prettyPhone(u.Phone),
 	})
+}
+
+// handleClearAlert quita el aviso de actividad sospechosa de una cuenta.
+func (s *Server) handleClearAlert(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userFromPath(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.ClearAlert(u.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin?ok=aviso#cuentas")
 }
 
 func (s *Server) handleSetPhone(w http.ResponseWriter, r *http.Request) {

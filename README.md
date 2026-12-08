@@ -32,7 +32,9 @@ Para que tus suscriptores entren desde fuera de casa necesitas HTTPS: lo explica
 
 **Protección del contenido**
 - Vídeo cifrado (AES-128, una clave por vídeo) que solo se entrega a sesiones con acceso vigente; al caducar, se corta en segundos.
-- Sin botón de descarga, sin menú contextual, sin «guardar imagen» al mantener pulsado, sin abrir el vídeo o la clave en otra pestaña, y freno a los programas de descarga (que lo hace lento, no imposible).
+- **Ticket de reproducción** por página y clave enmascarada: los programas y extensiones de descarga (ffmpeg, yt-dlp…) no consiguen el vídeo ni usando la sesión del suscriptor.
+- **Aviso en el panel** cuando una cuenta intenta descargar, para que cierres su sesión o la desactives.
+- Sin botón de descarga, sin menú contextual, sin «guardar imagen» al mantener pulsado, sin abrir el vídeo o la clave en otra pestaña, y freno de velocidad.
 - Pantalla tapada al cambiar de ventana o de app y al pulsar las teclas de captura del ordenador; página en blanco al imprimir.
 - Marca de agua con el teléfono del suscriptor y un código de sesión: una etiqueta discreta que aparece en sitios distintos y un mosaico casi invisible por toda la imagen. Se ve también en pantalla completa, incluso en iPhone.
 - Una sola sesión por cuenta, para que no se compartan.

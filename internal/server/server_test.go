@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"encoding/base64"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -102,6 +103,28 @@ func (e *testEnv) get(c *http.Client, path string, hdr ...string) (*http.Respons
 	return res, string(b)
 }
 
+var ticketRe = regexp.MustCompile(`data-pt="([^"]+)" data-pk="([^"]+)"`)
+
+// ticket abre la página del vídeo y devuelve el ticket de reproducción y su máscara.
+func (e *testEnv) ticket(c *http.Client, id string) (string, []byte) {
+	e.t.Helper()
+	_, body := e.get(c, "/v/"+id)
+	m := ticketRe.FindStringSubmatch(body)
+	if m == nil {
+		e.t.Fatalf("la página del vídeo no trae ticket")
+	}
+	raw, err1 := base64.RawURLEncoding.DecodeString(m[1])
+	mixed, err2 := base64.RawURLEncoding.DecodeString(m[2])
+	if err1 != nil || err2 != nil || len(raw) != 16 || len(mixed) != 16 {
+		e.t.Fatalf("ticket mal formado: %q %q", m[1], m[2])
+	}
+	mask := make([]byte, 16)
+	for i := range mask {
+		mask[i] = mixed[i] ^ raw[15-i]
+	}
+	return m[1], mask
+}
+
 var csrfRe = regexp.MustCompile(`name="csrf" value="([^"]+)"`)
 
 func (e *testEnv) csrf(c *http.Client, path string) string {
@@ -194,14 +217,15 @@ func TestExpiredAccess(t *testing.T) {
 	e.st.CreateUser("lucas", "secreto123", false, e.now.Add(time.Hour))
 	e.readyVideo("0123456789abcdef")
 	e.login(c, "lucas", "secreto123")
-	if res, _ := e.get(c, "/key/0123456789abcdef"); res.StatusCode != 200 {
+	tk, _ := e.ticket(c, "0123456789abcdef")
+	if res, _ := e.get(c, "/key/0123456789abcdef", "X-Play-Ticket", tk); res.StatusCode != 200 {
 		t.Fatalf("clave con acceso vigente: %d", res.StatusCode)
 	}
 	*e.now = e.now.Add(2 * time.Hour)
-	if res, _ := e.get(c, "/key/0123456789abcdef"); res.StatusCode != http.StatusForbidden {
+	if res, _ := e.get(c, "/key/0123456789abcdef", "X-Play-Ticket", tk); res.StatusCode != http.StatusForbidden {
 		t.Fatalf("clave tras caducar debería dar 403: %d", res.StatusCode)
 	}
-	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts"); res.StatusCode != http.StatusForbidden {
+	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts", "X-Play-Ticket", tk); res.StatusCode != http.StatusForbidden {
 		t.Fatalf("segmento tras caducar debería dar 403: %d", res.StatusCode)
 	}
 	res, _ := e.get(c, "/")
@@ -216,17 +240,29 @@ func TestMediaAccess(t *testing.T) {
 	e.readyVideo("0123456789abcdef")
 	c := e.client()
 	e.login(c, "lucas", "secreto123")
+	tk, mask := e.ticket(c, "0123456789abcdef")
+	th := []string{"X-Play-Ticket", tk}
 
-	res, body := e.get(c, "/media/0123456789abcdef/master.m3u8")
+	res, body := e.get(c, "/media/0123456789abcdef/master.m3u8", th...)
 	if res.StatusCode != 200 || body != "#EXTM3U\n" || res.Header.Get("Content-Type") != "application/vnd.apple.mpegurl" {
 		t.Fatalf("lista maestra: %d %q", res.StatusCode, body)
 	}
-	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts"); res.StatusCode != 200 {
+	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts", th...); res.StatusCode != 200 {
 		t.Fatalf("segmento: %d", res.StatusCode)
 	}
-	res, body = e.get(c, "/key/0123456789abcdef")
+	res, body = e.get(c, "/key/0123456789abcdef", th...)
 	if res.StatusCode != 200 || len(body) != 16 || res.Header.Get("Cache-Control") != "no-store" {
 		t.Fatalf("clave: %d len=%d", res.StatusCode, len(body))
+	}
+	// La clave llega enmascarada: quitándole la máscara sale la de verdad.
+	v, _ := e.st.GetVideo("0123456789abcdef")
+	for i := range body {
+		if body[i]^mask[i] != v.Key[i] {
+			t.Fatalf("la clave desenmascarada no coincide")
+		}
+		if i == 15 && body == string(v.Key) {
+			t.Fatalf("la clave no debería viajar tal cual")
+		}
 	}
 	for _, p := range []string{
 		"/media/0123456789abcdef/../../test.db",
@@ -235,11 +271,11 @@ func TestMediaAccess(t *testing.T) {
 		"/media/../0123456789abcdef/master.m3u8",
 		"/key/0123456789abcdeg",
 	} {
-		if res, _ := e.get(c, p); res.StatusCode == 200 {
+		if res, _ := e.get(c, p, th...); res.StatusCode == 200 {
 			t.Errorf("%s no debería servirse", p)
 		}
 	}
-	if res, _ := e.get(c, "/key/0123456789abcdef", "Sec-Fetch-Site", "cross-site"); res.StatusCode != http.StatusForbidden {
+	if res, _ := e.get(c, "/key/0123456789abcdef", "X-Play-Ticket", tk, "Sec-Fetch-Site", "cross-site"); res.StatusCode != http.StatusForbidden {
 		t.Fatalf("petición desde otra web debería dar 403: %d", res.StatusCode)
 	}
 }

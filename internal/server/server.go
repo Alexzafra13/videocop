@@ -35,6 +35,8 @@ type Server struct {
 	limiter     *limiter
 	userLimiter *limiter
 	segLimiter  *segLimiter
+	tickets     *ticketStore
+	susp        *suspicion
 
 	// Ajustes editables desde el panel (se guardan en la base de datos).
 	siteName atomic.Value // string
@@ -50,7 +52,7 @@ const defaultSiteName = "Mi plataforma"
 
 func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logger) (*Server, error) {
 	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute), userLimiter: newLimiter(30, 15*time.Minute),
-		segLimiter: newSegLimiter(60, time.Second)}
+		segLimiter: newSegLimiter(60, time.Second), tickets: newTicketStore(), susp: newSuspicion()}
 	var err error
 	s.staticFS, err = fs.Sub(web.FS, "static")
 	if err != nil {
@@ -120,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/users/{id}/logout", s.requireAdmin(s.handleLogoutUser))
 	mux.HandleFunc("POST /admin/users/{id}/delete", s.requireAdmin(s.handleDeleteUser))
 	mux.HandleFunc("POST /admin/users/{id}/phone", s.requireAdmin(s.handleSetPhone))
+	mux.HandleFunc("POST /admin/users/{id}/alert/clear", s.requireAdmin(s.handleClearAlert))
 	mux.HandleFunc("POST /admin/videos", s.requireAdminUpload(s.handleUpload))
 	mux.HandleFunc("GET /admin/videos/{id}", s.requireAdmin(s.handleEditVideoPage))
 	mux.HandleFunc("POST /admin/videos/{id}", s.requireAdmin(s.handleEditVideo))
@@ -141,6 +144,8 @@ func (s *Server) RunCleanup(ctx context.Context) {
 		s.limiter.cleanup()
 		s.userLimiter.cleanup()
 		s.segLimiter.cleanup()
+		s.tickets.cleanup(s.store.Now())
+		s.susp.cleanup(s.store.Now())
 		select {
 		case <-ctx.Done():
 			return

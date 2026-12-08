@@ -41,7 +41,7 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 | `GET /v/{id}` | Suscriptor | Reproductor y «Más vídeos» |
 | `GET /media/{id}/…`, `GET /key/{id}`, `GET /thumb/{id}` | Suscriptor | Listas y trozos HLS, clave AES y miniatura |
 | `GET /admin` | Admin | Panel |
-| `POST /admin/users[/{id}/extend\|expiry\|phone\|password\|logout\|disable\|enable\|delete]` | Admin | Cuentas |
+| `POST /admin/users[/{id}/extend\|expiry\|phone\|alert/clear\|password\|logout\|disable\|enable\|delete]` | Admin | Cuentas |
 | `POST /admin/videos[/{id}\|/retry\|/delete]`, `GET /admin/videos/{id}` | Admin | Vídeos |
 | `GET /admin/api/videos` | Admin | Progreso de conversión (JSON) |
 | `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
@@ -49,7 +49,9 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 
 ## Protección en el servidor
 
-- `requireMedia` (en `auth.go`): sesión válida con acceso, nada de peticiones de otras webs ni de navegación directa (`Sec-Fetch-Dest: document`).
+- `requireMedia` (en `auth.go`): sesión válida con acceso, nada de peticiones de otras webs (`Sec-Fetch-Site: cross-site`), sin página de origen (`none`, extensiones) ni de navegación directa (`Sec-Fetch-Dest: document`).
+- Tickets (en `tickets.go`): `handlePlayer` emite un ticket por página (sesión + vídeo, 2 h sin uso, 12 h máximo, en memoria) y lo pasa en `data-pt`, con la máscara mezclada en `data-pk`. `/media` y `/key` exigen la cabecera `X-Play-Ticket`: sin ella, 403 y aviso; con uno caducado, 412 y `player.js` recarga la página. `/key` devuelve la clave XOR la máscara y el cargador propio de hls.js la deshace. El reproductor nativo de los iPhone antiguos (sin MSE) lleva el ticket en `?t=`: las listas se reescriben para añadirlo a cada dirección y la clave se entrega sin máscara solo a agentes de Apple.
+- Avisos (en `suspicion.go`): una petición sin ticket o 30 frenazos en 10 minutos guardan `users.alert`/`alert_at` (como mucho una vez por hora); el panel los muestra y `POST /admin/users/{id}/alert/clear` los quita.
 - `segLimiter` (en `media_guard.go`): cubo de fichas por sesión para los trozos `.ts` (ráfaga de 60, uno por segundo). Responde 429 y el reproductor reintenta.
 - Cabeceras: CSP estricta, `frame-ancestors 'none'`, `X-Robots-Tag: noindex`, `Permissions-Policy` sin captura de pantalla ni imagen dentro de imagen.
 
