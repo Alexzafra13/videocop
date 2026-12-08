@@ -99,6 +99,10 @@
         </div>
         {{with $.JoinURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Suscribirse</a>{{end}}
         {{end}}
+        <div class="push stack-sm" data-push data-csrf="{{$.CSRF}}" hidden>
+          <button type="button" class="btn btn-block" data-push-btn><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span data-push-label>Avisarme de los vídeos nuevos</span></button>
+          <p class="install-steps" data-push-msg hidden></p>
+        </div>
         <div class="install stack-sm" data-install hidden>
           <button type="button" class="btn btn-block" data-install-btn><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Instalar la app</button>
           <p class="install-steps" data-install-steps hidden></p>
@@ -171,6 +175,7 @@
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m4.5 17.5 5-5 4 4 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11m0-11L8 7.5m4-4 4 4M7 11H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 18 11h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 7.5 2.9C19.5 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>

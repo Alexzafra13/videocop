@@ -178,6 +178,14 @@ CREATE TABLE IF NOT EXISTS audit (
 	text     TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS audit_at ON audit(at);
+CREATE TABLE IF NOT EXISTS push_subs (
+	endpoint   TEXT PRIMARY KEY,
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	p256dh     TEXT NOT NULL,
+	auth       TEXT NOT NULL,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs(user_id);
 CREATE TABLE IF NOT EXISTS logins (
 	user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	at      INTEGER NOT NULL,
@@ -214,36 +222,44 @@ func (s *Store) migrate() error {
 		{"videos", "tags", "TEXT NOT NULL DEFAULT ''"},
 		{"videos", "kind", "TEXT NOT NULL DEFAULT ''"},
 		{"videos", "publish_at", "INTEGER NOT NULL DEFAULT 0"},
+		{"videos", "notified", "INTEGER NOT NULL DEFAULT 0"},
 	} {
-		if err := s.addColumn(c[0], c[1], c[2]); err != nil {
+		added, err := s.addColumn(c[0], c[1], c[2])
+		if err != nil {
 			return err
+		}
+		// Lo que ya estaba publicado antes de los avisos no se anuncia de golpe.
+		if added && c[1] == "notified" {
+			if _, err := s.db.Exec(`UPDATE videos SET notified = 1`); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-// addColumn añade una columna si la tabla todavía no la tiene.
-func (s *Store) addColumn(table, column, def string) error {
+// addColumn añade una columna si la tabla todavía no la tiene (added indica si la ha añadido).
+func (s *Store) addColumn(table, column, def string) (added bool, err error) {
 	rows, err := s.db.Query(`SELECT name FROM pragma_table_info(?)`, table)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			return err
+			return false, err
 		}
 		if name == column {
-			return nil
+			return false, nil
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return err
+		return false, err
 	}
 	rows.Close()
 	_, err = s.db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + def)
-	return err
+	return err == nil, err
 }
 
 // GetSetting devuelve un ajuste o def si no existe.

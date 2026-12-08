@@ -169,7 +169,6 @@ func (s *Store) ListVideos(readyOnly, oldestFirst bool) ([]*Video, error) {
 	q := `SELECT ` + videoCols + ` FROM videos`
 	var args []any
 	if readyOnly {
-		// Las galerías sin fotos no se publican.
 		// Las galerías sin fotos y lo programado para más adelante no se publican.
 		q += ` WHERE status = ? AND (kind <> 'photos' OR EXISTS (SELECT 1 FROM photos WHERE photos.album_id = videos.id))
 			AND publish_at <= ?`
@@ -194,6 +193,35 @@ func (s *Store) ListVideos(readyOnly, oldestFirst bool) ([]*Video, error) {
 		out = append(out, v)
 	}
 	return out, rows.Err()
+}
+
+// VideosToNotify: lo publicado (listo, con fotos si es galería y ya en su fecha)
+// que todavía no se ha anunciado con una notificación. Espera grace desde la
+// subida, para que dé tiempo a ponerle título o programarlo.
+func (s *Store) VideosToNotify(grace time.Duration) ([]*Video, error) {
+	rows, err := s.db.Query(`SELECT `+videoCols+` FROM videos WHERE notified = 0 AND status = ?
+		AND (kind <> 'photos' OR EXISTS (SELECT 1 FROM photos WHERE photos.album_id = videos.id))
+		AND publish_at <= ? AND created_at <= ? ORDER BY MAX(created_at, publish_at) ASC`,
+		StatusReady, unix(s.now()), unix(s.now().Add(-grace)))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Video
+	for rows.Next() {
+		v, err := scanVideo(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// MarkNotified apunta que el vídeo ya se ha anunciado.
+func (s *Store) MarkNotified(id string) error {
+	_, err := s.db.Exec(`UPDATE videos SET notified = 1 WHERE id = ?`, id)
+	return err
 }
 
 // PendingVideos devuelve los vídeos en cola o a medias (p. ej. tras un reinicio).

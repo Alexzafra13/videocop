@@ -267,6 +267,95 @@
     });
   })();
 
+  // Avisos de contenido nuevo (Web Push). En iPhone solo funcionan con la web instalada.
+  (function () {
+    var box = document.querySelector("[data-push]");
+    if (!box) return;
+    var btn = box.querySelector("[data-push-btn]");
+    var label = box.querySelector("[data-push-label]");
+    var msg = box.querySelector("[data-push-msg]");
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    var supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    var say = function (text) { msg.textContent = text; msg.hidden = !text; };
+    if (!supported) {
+      if (ios && !standalone) {
+        box.hidden = false;
+        btn.hidden = true;
+        say("Para recibir avisos de los vídeos nuevos en el iPhone, primero instala la app (abajo).");
+      }
+      return;
+    }
+    box.hidden = false;
+    var on = false;
+    var paint = function () {
+      label.textContent = on ? "Avisos activados · desactivar" : "Avisarme de los vídeos nuevos";
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    };
+    var post = function (url, sub) {
+      var f = new FormData();
+      f.append("csrf", box.dataset.csrf);
+      f.append("endpoint", sub.endpoint);
+      if (sub.toJSON) {
+        var k = sub.toJSON().keys || {};
+        f.append("p256dh", k.p256dh || "");
+        f.append("auth", k.auth || "");
+      }
+      return fetch(url, { method: "POST", body: f, credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error(); });
+    };
+    var b64 = function (s) {
+      s = s.replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      var raw = atob(s), out = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    };
+    navigator.serviceWorker.getRegistration("/").then(function (reg) {
+      return reg ? reg.pushManager.getSubscription() : null;
+    }).then(function (sub) {
+      on = !!sub && Notification.permission === "granted";
+      if (sub && on) post("/push/subscribe", sub).catch(function () {}); // por si la cuenta ha cambiado
+      paint();
+    }).catch(paint);
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      say("");
+      var done = function () { btn.disabled = false; paint(); };
+      if (on) {
+        navigator.serviceWorker.getRegistration("/").then(function (reg) {
+          return reg && reg.pushManager.getSubscription();
+        }).then(function (sub) {
+          if (!sub) return;
+          return post("/push/unsubscribe", sub).then(function () { return sub.unsubscribe(); });
+        }).then(function () { on = false; done(); }).catch(function () { say("No se ha podido desactivar. Inténtalo de nuevo."); done(); });
+        return;
+      }
+      Notification.requestPermission().then(function (perm) {
+        if (perm !== "granted") {
+          throw new Error(perm === "denied" ? "denied" : "dismissed");
+        }
+        return Promise.all([
+          navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; }),
+          fetch("/push/key", { credentials: "same-origin" }).then(function (r) { return r.json(); })
+        ]);
+      }).then(function (res) {
+        return res[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(res[1].key) });
+      }).then(function (sub) {
+        return post("/push/subscribe", sub);
+      }).then(function () {
+        on = true;
+        say("Listo: te avisaremos cuando haya algo nuevo.");
+        done();
+      }).catch(function (err) {
+        say(err && err.message === "denied"
+          ? "Has bloqueado las notificaciones de esta web. Actívalas en los ajustes del navegador y vuelve a intentarlo."
+          : err && err.message === "dismissed" ? "" : "No se han podido activar los avisos en este navegador.");
+        done();
+      });
+    });
+  })();
+
   // Favoritos sin recargar la página.
   document.querySelectorAll("form[data-fav]").forEach(function (form) {
     form.addEventListener("submit", function (e) {

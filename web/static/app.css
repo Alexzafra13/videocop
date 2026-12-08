@@ -961,3 +961,7 @@ progress.vprog::-moz-progress-bar { background: var(--accent); border-radius: 0;
 .report-total { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
 .report-detail { font-size: 13.5px; color: var(--text-2); }
 .report-more { font-size: 13px; color: var(--muted); }
+
+/* Avisos de contenido nuevo */
+.push .btn.is-on { border-color: rgba(37, 211, 102, .35); color: #C9F5DA; }
+.push .btn.is-on .i { color: var(--wa); }

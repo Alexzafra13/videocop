@@ -146,6 +146,7 @@ func run(cfg config.Config, log *slog.Logger) error {
 		return err
 	}
 	go srv.RunCleanup(ctx)
+	go srv.RunNotifier(ctx)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Addr,

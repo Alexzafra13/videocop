@@ -39,6 +39,9 @@ type Server struct {
 	pending     *pendingLogins
 	susp        *suspicion
 	photoMu     sync.Mutex // procesa las fotos de una en una (memoria)
+	pushMu      sync.Mutex // claves VAPID y envío de avisos
+	pushKeys    *vapidKeys
+	pushClient  *http.Client
 
 	// Ajustes editables desde el panel (se guardan en la base de datos).
 	siteName atomic.Value // string
@@ -54,7 +57,8 @@ const defaultSiteName = "Mi plataforma"
 
 func New(cfg config.Config, st *store.Store, w *transcode.Worker, log *slog.Logger) (*Server, error) {
 	s := &Server{cfg: cfg, store: st, worker: w, log: log, limiter: newLimiter(10, 15*time.Minute), userLimiter: newLimiter(30, 15*time.Minute),
-		segLimiter: newSegLimiter(60, time.Second), tickets: newTicketStore(), susp: newSuspicion(), pending: newPendingLogins()}
+		segLimiter: newSegLimiter(60, time.Second), tickets: newTicketStore(), susp: newSuspicion(), pending: newPendingLogins(),
+		pushClient: &http.Client{Timeout: 15 * time.Second}}
 	var err error
 	s.staticFS, err = fs.Sub(web.FS, "static")
 	if err != nil {
@@ -93,6 +97,10 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.Handle("GET /static/", http.StripPrefix("/static/", s.staticHandler()))
 	mux.HandleFunc("GET /manifest.webmanifest", s.handleManifest)
+	mux.HandleFunc("GET /sw.js", s.handleServiceWorker)
+	mux.HandleFunc("GET /push/key", s.requireUser(s.handlePushKey))
+	mux.HandleFunc("POST /push/subscribe", s.requireUser(s.handlePushSubscribe))
+	mux.HandleFunc("POST /push/unsubscribe", s.requireUser(s.handlePushUnsubscribe))
 	mux.HandleFunc("GET /icon-192.png", s.iconHandler(192))
 	mux.HandleFunc("GET /icon-512.png", s.iconHandler(512))
 	mux.HandleFunc("GET /apple-touch-icon.png", s.iconHandler(180))
