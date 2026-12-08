@@ -1,7 +1,6 @@
 package server
 
 import (
-	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -48,21 +47,11 @@ func (s *Server) handleAddConsent(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxConsentSize+(1<<20))
-	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		var mbe *http.MaxBytesError
-		if errors.As(err, &mbe) {
-			s.renderError(w, r, http.StatusBadRequest, "El documento supera los 25 MB.")
-			return
-		}
-		s.renderError(w, r, http.StatusBadRequest, "No se ha podido leer el documento. Inténtalo de nuevo.")
+	cleanup, ok := s.smallUpload(w, r, maxConsentSize, "El documento supera los 25 MB.")
+	if !ok {
 		return
 	}
-	defer r.MultipartForm.RemoveAll()
-	if !validCSRF(sessionFrom(r), r.PostFormValue("csrf")) {
-		s.renderError(w, r, http.StatusForbidden, "La página ha caducado. Vuelve atrás, recárgala e inténtalo de nuevo.")
-		return
-	}
+	defer cleanup()
 	person := strings.TrimSpace(r.PostFormValue("person"))
 	kind := r.PostFormValue("kind")
 	if person == "" || utf8.RuneCountInString(person) > 120 {

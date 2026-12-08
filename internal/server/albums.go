@@ -42,14 +42,11 @@ func (s *Server) readPhotos(w http.ResponseWriter, r *http.Request, albumID stri
 		}
 		switch part.FormName() {
 		case "csrf":
-			v, _ := io.ReadAll(io.LimitReader(part, 200))
-			csrfOK = csrfOK || validCSRF(sess, string(v))
+			csrfOK = csrfOK || validCSRF(sess, partText(part, 200))
 		case "title":
-			v, _ := io.ReadAll(io.LimitReader(part, 1000))
-			title = strings.TrimSpace(string(v))
+			title = partText(part, 1000)
 		case "description":
-			v, _ := io.ReadAll(io.LimitReader(part, 10000))
-			description = strings.TrimSpace(string(v))
+			description = partText(part, 10000)
 		case "photo":
 			if !csrfOK {
 				return albumID, added, "La página ha caducado. Recarga e inténtalo de nuevo.", nil
@@ -320,16 +317,11 @@ func (s *Server) handleThumbUpload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxPhotoBytes+(1<<20))
-	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		s.renderError(w, r, http.StatusBadRequest, "La imagen supera los 40 MB.")
+	cleanup, ok := s.smallUpload(w, r, maxPhotoBytes, "La imagen supera los 40 MB.")
+	if !ok {
 		return
 	}
-	defer r.MultipartForm.RemoveAll()
-	if !validCSRF(sessionFrom(r), r.FormValue("csrf")) {
-		s.renderError(w, r, http.StatusForbidden, "La página ha caducado. Recarga e inténtalo de nuevo.")
-		return
-	}
+	defer cleanup()
 	f, _, err := r.FormFile("image")
 	if err != nil {
 		s.renderError(w, r, http.StatusBadRequest, "Elige una imagen.")
