@@ -36,6 +36,7 @@ Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build
 - Renovar con un toque (+1, +3, +6 meses o una fecha exacta), avisar por WhatsApp a quien caduca, cambiar contraseña, cerrar su sesión, desactivar o eliminar.
 - **Venta de vídeos sueltos**: cada vídeo puede estar en la suscripción, solo a la venta o en ambas, con su precio. Das acceso a lo comprado desde la cuenta del cliente; también hay cuentas de solo compras.
 - **Vistas previas** automáticas, o eligiendo tú el momento y la duración.
+- **Cuentas de colaborador** para quien hace vídeos contigo: ven completos sus vídeos y, en su panel, cuántas veces se han comprado, lo que les corresponde según su porcentaje y los suscriptores activos (con los nombres ocultos en parte, si quieres).
 - Subida de vídeos con barra de progreso; se convierten solos a varias calidades.
 
 **Protección del contenido**

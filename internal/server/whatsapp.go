@@ -116,6 +116,9 @@ func (s *Server) credentialsLink(u *store.User, password, loginURL string) strin
 
 // accessLine describe el acceso de la cuenta en los datos que se le envían.
 func accessLine(s *Server, u *store.User) string {
+	if u.IsCollab() {
+		return "Tipo de cuenta: colaborador (verás tus vídeos y sus ventas)"
+	}
 	if u.PurchaseOnly() {
 		return "Tipo de cuenta: compras individuales"
 	}

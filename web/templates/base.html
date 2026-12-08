@@ -31,7 +31,7 @@
 {{end}}
 
 {{define "brand"}}<picture class="brand-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
-{{define "lockbadge"}}{{if .Locked}}<span class="badge-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>{{if .ForSale}}{{precio .PriceCents}}{{else}}Suscripción{{end}}</span>{{else if .Owned}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Comprado</span>{{end}}{{end}}
+{{define "lockbadge"}}{{if .Locked}}<span class="badge-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>{{if .ForSale}}{{precio .PriceCents}}{{else}}Suscripción{{end}}</span>{{else if .Collab}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Tu vídeo</span>{{else if .Owned}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Comprado</span>{{end}}{{end}}
 {{define "authlogo"}}<picture class="auth-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
 
 {{define "wa-icon"}}<svg class="i" aria-hidden="true"><use href="#i-wa"/></svg>{{end}}
@@ -44,6 +44,7 @@
     {{if .IsAdmin}}
     <a class="pill-link" href="/admin"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Panel</a>
     {{else}}
+    {{if .IsCollab}}<a class="pill-link pill-push" href="/colaborador"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Mi panel</a>{{end}}
     <details class="sheet account">
       <summary class="avatar{{if $.ExpiresSoon}} avatar-warn{{end}}" aria-label="Tu cuenta">{{inicial .Username}}</summary>
       <div class="sheet-panel" role="dialog" aria-label="Tu cuenta">
@@ -52,10 +53,19 @@
           <span class="avatar avatar-lg{{if $.ExpiresSoon}} avatar-warn{{end}}" aria-hidden="true">{{inicial .Username}}</span>
           <div>
             <div class="account-name">{{.Username}}</div>
-            <div class="account-sub">Cuenta personal e intransferible · una sesión activa</div>
+            <div class="account-sub">{{if .IsCollab}}Cuenta de colaborador{{else}}Cuenta personal e intransferible{{end}} · una sesión activa</div>
           </div>
         </div>
-        {{if $.Subscribed}}
+        {{if .IsCollab}}
+        <div class="access">
+          <div class="access-row">
+            <span>Tipo de cuenta</span>
+            <strong>Colaborador</strong>
+          </div>
+          <div class="access-left">Ves completos los vídeos en los que participas</div>
+        </div>
+        <a class="btn btn-primary btn-block" href="/colaborador"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Mis vídeos y ventas</a>
+        {{else if $.Subscribed}}
         <div class="access{{if $.ExpiresSoon}} access-warn{{end}}">
           <div class="access-row">
             <span>Suscripción activa hasta</span>
@@ -102,6 +112,7 @@
     <nav class="tabbar" aria-label="Administración">
       <a href="/admin#cuentas" class="tab{{if eq .Tab "cuentas"}} on{{end}}"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Cuentas</span></a>
       <a href="/admin#videos" class="tab{{if eq .Tab "videos"}} on{{end}}"><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><span>Vídeos</span></a>
+      <a href="/admin/colaboradores" class="tab{{if eq .Tab "colaboradores"}} on{{end}}"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>Colaboradores</span></a>
       <a href="/admin/ajustes" class="tab{{if eq .Tab "ajustes"}} on{{end}}"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Ajustes</span></a>
       <a href="/" class="tab"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span>Ver web</span></a>
     </nav>
@@ -140,5 +151,6 @@
 <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6.5 9H3v6h3.5l4.5 4z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></g></symbol>
 <symbol id="i-hd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h12M4 16h6M20 8h0M14 16h6"/><circle cx="18" cy="8" r="2"/><circle cx="12" cy="16" r="2"/></g></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>{{end}}

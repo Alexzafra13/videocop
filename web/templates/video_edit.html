@@ -52,6 +52,20 @@
       <span class="hint">La ven quienes aún no tienen acceso a este vídeo, como escaparate. Vacío = se elige sola (hacia el 15 % del vídeo). Sale sin sonido y en calidad media.</span>
     </fieldset>
 
+    <fieldset class="field">
+      <legend>Colaboradores</legend>
+      <input type="hidden" name="collabs" value="1">
+      {{range .Collabs}}
+      <div class="collab-pick">
+        <label class="check-row"><input type="checkbox" name="collab" value="{{.ID}}" {{if .On}}checked{{end}}><span>{{.Username}}</span></label>
+        <div class="input-suffix collab-share"><label class="visually-hidden" for="sh{{.ID}}">Porcentaje de {{.Username}}</label><input id="sh{{.ID}}" name="share_{{.ID}}" type="text" inputmode="numeric" value="{{if .On}}{{.Share}}{{else}}50{{end}}" autocomplete="off"><span>%</span></div>
+      </div>
+      {{else}}
+      <p class="hint">Aún no tienes colaboradores. <a href="/admin/colaboradores">Crea uno</a> y podrás asignarle este vídeo.</p>
+      {{end}}
+      {{if .Collabs}}<span class="hint">Quien marques verá este vídeo completo y sus ventas en su panel. El porcentaje es la parte de cada venta suelta que le corresponde.</span>{{end}}
+    </fieldset>
+
     <p class="hint">Archivo original: {{.Video.SourceName}} · Subido el {{fechaHora .Video.CreatedAt}}</p>
     <div class="row">
       <button type="submit" class="btn btn-primary">Guardar</button>

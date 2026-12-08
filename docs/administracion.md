@@ -18,6 +18,7 @@ Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con 
 | Vender un vídeo suelto | ✏️ en el vídeo → **Acceso**: «Solo venta» o «Ambos» y precio |
 | Dar acceso a alguien que ha comprado un vídeo | **⋯** en su fila → **Vídeos comprados** → elegir → **Añadir** |
 | Elegir la vista previa de un vídeo | ✏️ en el vídeo → **Vista previa** |
+| Dar cuenta a alguien con quien has hecho vídeos | **Colaboradores** → **Nuevo colaborador**, y asígnale sus vídeos |
 | Cambiar el nombre, tu WhatsApp o el mensaje de entrada | **Ajustes** |
 
 ## Primeros pasos: tu WhatsApp
@@ -128,6 +129,22 @@ Cada vídeo tiene una **vista previa**: un clip corto, sin sonido y en calidad m
 - **Sin vista previa**: entonces se muestra solo la miniatura.
 
 Elige un momento que enseñe sin regalar lo mejor. La vista previa no lleva cifrado ni marca de agua, como cualquier tráiler.
+
+## Colaboradores
+
+Para quien ha hecho vídeos contigo. Su cuenta no tiene suscripción: ve **completos los vídeos en los que participa** y, al entrar, su propio panel con:
+
+- Sus vídeos, cuántas veces se ha comprado cada uno, el total vendido y **lo que le corresponde** según su porcentaje (también lo de este mes).
+- La lista de compras de cada vídeo (quién, cuándo y por cuánto).
+- Los **suscriptores activos**: cuántos hay, los nuevos de los últimos 30 días, los que caducan pronto, y la lista con desde y hasta cuándo.
+
+Nunca ve teléfonos ni contraseñas, ni puede tocar nada. Los nombres de usuario le salen ocultos en parte («la•••3»); si quieres que los vea completos, marca la casilla de **Privacidad** en la página de Colaboradores.
+
+1. **Colaboradores** → **Nuevo colaborador** → usuario, contraseña y WhatsApp (opcional) → **Enviar por WhatsApp**.
+2. Asígnale sus vídeos: **⋯** en su fila → marca los vídeos y el porcentaje → **Guardar**. O desde ✏️ en cada vídeo → **Colaboradores**, donde también cambias el porcentaje de cada uno.
+3. Quitar la marca le retira el vídeo al momento, igual que desactivar o eliminar la cuenta (sus vídeos no se borran).
+
+Cada compra guarda el precio que tenía el vídeo ese día, así que cambiar el precio después no altera las cuentas pasadas. Las compras anteriores a esta versión usan el precio actual. La suscripción no se reparte por vídeo: el panel muestra cuántos suscriptores hay, no un importe.
 
 ## Ver la web como un suscriptor
 

@@ -1,0 +1,136 @@
+package server
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"plataforma/internal/store"
+)
+
+func TestMaskAndShare(t *testing.T) {
+	for in, want := range map[string]string{"laura23": "la•••3", "ana": "a•••", "": "•••", "pepe": "pe•••e"} {
+		if got := maskName(in); got != want {
+			t.Errorf("maskName(%q) = %q, quiero %q", in, got, want)
+		}
+	}
+	if share(999, 50) != 499 || share(1000, 30) != 300 {
+		t.Error("reparto")
+	}
+	if n, ok := parseShare("30 %"); !ok || n != 30 {
+		t.Error("parseShare 30 %")
+	}
+	if _, ok := parseShare("101"); ok {
+		t.Error("101 no es válido")
+	}
+}
+
+func TestCollaboratorFlow(t *testing.T) {
+	e := newEnv(t)
+	const other = "fedcba9876543210"
+	e.readyVideo(vid)
+	e.readyVideo(other)
+	e.st.UpdateVideoSale(vid, store.AccessBuy, 1000) // 10 €
+	a, tok := adminClient(e)
+
+	// El administrador crea al colaborador.
+	res, _ := a.PostForm(e.srv.URL+"/admin/colaboradores", url.Values{"csrf": {tok}, "username": {"marta"}, "password": {"clave-marta-1"}})
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("crear colaborador: %d", res.StatusCode)
+	}
+	m, err := e.st.GetUserByUsername("marta")
+	if err != nil || !m.IsCollab() || m.PurchaseOnly() {
+		t.Fatalf("colaborador: %+v %v", m, err)
+	}
+	// No sale entre las cuentas de suscriptores; sí en su página.
+	if _, body := e.get(a, "/admin"); strings.Contains(body, ">marta") {
+		t.Fatal("el colaborador no debería salir en Cuentas")
+	}
+	if _, body := e.get(a, "/admin/colaboradores"); !strings.Contains(body, "marta") {
+		t.Fatal("el colaborador debería salir en Colaboradores")
+	}
+
+	// Antes de asignarle el vídeo, no lo puede ver.
+	c := e.client()
+	if res := e.login(c, "marta", "clave-marta-1"); res.Header.Get("Location") != "/colaborador" {
+		t.Fatalf("al entrar debería ir a su panel: %q", res.Header.Get("Location"))
+	}
+	if _, body := e.get(c, "/v/"+vid); strings.Contains(body, "data-pt=") {
+		t.Fatal("sin asignar no debería poder verlo")
+	}
+
+	// Se le asigna el vídeo con un 40 % desde la página del vídeo.
+	res, _ = a.PostForm(e.srv.URL+"/admin/videos/"+vid, url.Values{"csrf": {tok}, "title": {"Juntos"}, "access": {"buy"}, "price": {"10"},
+		"preview_len": {"8"}, "collabs": {"1"}, "collab": {itoa(m.ID)}, "share_" + itoa(m.ID): {"40"}})
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("guardar vídeo: %d", res.StatusCode)
+	}
+	if !e.st.IsCollaborator(m.ID, vid) {
+		t.Fatal("debería ser colaborador del vídeo")
+	}
+	tk, _ := e.ticket(c, vid)
+	if res, _ := e.get(c, "/media/"+vid+"/master.m3u8", "X-Play-Ticket", tk); res.StatusCode != http.StatusOK {
+		t.Fatalf("el colaborador debería ver su vídeo: %d", res.StatusCode)
+	}
+	if _, body := e.get(c, "/v/"+other); strings.Contains(body, "data-pt=") {
+		t.Fatal("no debería ver vídeos que no son suyos")
+	}
+
+	// Un suscriptor compra el vídeo y otro está suscrito.
+	e.st.CreateUser("laura23", "clave-laura-1", false, e.now.AddDate(0, 1, 0))
+	buyer, _ := e.st.CreateUser("compradora", "clave-compra-1", false, e.now.AddDate(0, 0, -1).Add(0))
+	if err := e.st.AddPurchase(buyer.ID, vid); err != nil {
+		t.Fatal(err)
+	}
+	// El precio cambia después: la venta guarda el de entonces.
+	e.st.UpdateVideoSale(vid, store.AccessBuy, 2000)
+
+	_, body := e.get(c, "/colaborador")
+	for _, want := range []string{"Juntos", "1 venta", "Total 10 €", "4 €", "la•••3", "co•••a"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("el panel del colaborador debería mostrar %q", want)
+		}
+	}
+	if strings.Contains(body, "laura23") || strings.Contains(body, "compradora") {
+		t.Fatal("los nombres deberían salir ocultos")
+	}
+
+	// Con la opción activada ve los nombres completos.
+	res, _ = a.PostForm(e.srv.URL+"/admin/colaboradores/opciones", url.Values{"csrf": {tok}, "names": {"1"}})
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("opciones: %d", res.StatusCode)
+	}
+	if _, body := e.get(c, "/colaborador"); !strings.Contains(body, "compradora") || !strings.Contains(body, "laura23") {
+		t.Fatal("debería ver los nombres completos")
+	}
+
+	// Los suscriptores no tienen panel de colaborador ni el colaborador el de admin.
+	s := e.client()
+	e.login(s, "laura23", "clave-laura-1")
+	if res, _ := e.get(s, "/colaborador"); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("un suscriptor no debería ver el panel de colaborador: %d", res.StatusCode)
+	}
+	if res, _ := e.get(c, "/admin/colaboradores"); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("el colaborador no debería entrar en el panel de admin: %d", res.StatusCode)
+	}
+
+	// Desde su ficha se le quitan los vídeos: deja de verlo al momento.
+	res, _ = a.PostForm(e.srv.URL+"/admin/users/"+itoa(m.ID)+"/videos", url.Values{"csrf": {tok}, "video": {other}, "share": {"20"}})
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/admin/colaboradores?ok=colab-videos" {
+		t.Fatalf("vídeos del colaborador: %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+	if res, _ := e.get(c, "/media/"+vid+"/master.m3u8", "X-Play-Ticket", tk); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("sin la colaboración debería cortarse: %d", res.StatusCode)
+	}
+	shares, _ := e.st.CollabShares(m.ID)
+	if len(shares) != 1 || shares[other] != 20 {
+		t.Fatalf("colaboraciones: %v", shares)
+	}
+
+	// Las acciones sobre el colaborador vuelven a su página.
+	res, _ = a.PostForm(e.srv.URL+"/admin/users/"+itoa(m.ID)+"/disable", url.Values{"csrf": {tok}})
+	if res.Header.Get("Location") != "/admin/colaboradores?ok=desactivada" {
+		t.Fatalf("desactivar: %q", res.Header.Get("Location"))
+	}
+}

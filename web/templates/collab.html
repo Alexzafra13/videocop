@@ -1,0 +1,82 @@
+{{define "title"}}Mi panel · {{.Site}}{{end}}
+{{define "content"}}
+<main class="wrap page admin collab">
+  <h1>Hola, {{.User.Username}}</h1>
+  <p class="muted page-lead">Tus vídeos, sus ventas y los suscriptores de la web. Se actualiza al momento.</p>
+
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><span class="stat-n">{{len .Videos}}</span><span class="stat-l">{{if eq (len .Videos) 1}}Vídeo tuyo{{else}}Vídeos tuyos{{end}}</span></div>
+    <div class="stat" role="listitem"><span class="stat-n">{{.TotalSales}}</span><span class="stat-l">{{if eq .TotalSales 1}}Venta{{else}}Ventas{{end}} · {{.MonthSales}} en {{.MonthName}}</span></div>
+    <div class="stat stat-good" role="listitem"><span class="stat-n">{{precio .TotalEarned}}</span><span class="stat-l">Tu parte · {{precio .MonthEarned}} en {{.MonthName}}</span></div>
+    <div class="stat" role="listitem"><span class="stat-n">{{len .ActiveSubs}}</span><span class="stat-l">Suscriptores activos</span></div>
+  </div>
+
+  <section class="section" id="mis-videos">
+    <div class="section-bar"><h2>Tus vídeos</h2></div>
+    {{if .Videos}}
+    <ul class="rows" role="list">
+      {{range .Videos}}
+      <li class="vrow cvrow">
+        <a class="vrow-thumb" href="/v/{{.ID}}"><img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false"></a>
+        <div class="acc-main">
+          <div class="acc-name"><a href="/v/{{.ID}}">{{.Title}}</a>
+            {{if eq .Access "sub"}}<span class="tag">Suscripción</span>{{else if eq .Access "buy"}}<span class="tag tag-buy">Venta · {{precio .PriceCents}}</span>{{else}}<span class="tag tag-buy">Suscripción + venta · {{precio .PriceCents}}</span>{{end}}
+          </div>
+          <div class="acc-sub">
+            <span>{{len .Sales}} {{if eq (len .Sales) 1}}venta{{else}}ventas{{end}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>Total {{precio .Revenue}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>Tu parte ({{.Share}} %): <strong class="money">{{precio .Earned}}</strong></span>
+          </div>
+          {{if .Sales}}
+          <details class="sales">
+            <summary>Ver compras</summary>
+            <ul class="sales-list" role="list">
+              {{range .Sales}}<li><span class="sales-who">{{.Buyer}}</span><span class="sales-when">{{fechaHora .At}}</span><span class="sales-price">{{precio .Price}}</span></li>{{end}}
+            </ul>
+          </details>
+          {{else if eq .Access "sub"}}
+          <p class="hint">Este vídeo solo está en la suscripción: no se vende suelto.</p>
+          {{end}}
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="empty-state small">
+      <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
+      <p class="muted">Todavía no tienes vídeos asignados. Aparecerán aquí en cuanto se publiquen.</p>
+    </div>
+    {{end}}
+  </section>
+
+  <section class="section" id="suscriptores">
+    <div class="section-bar">
+      <div>
+        <h2>Suscriptores</h2>
+        <p class="muted small">{{len .ActiveSubs}} activos · {{.NewSubs}} nuevos en los últimos 30 días · {{.SoonSubs}} caducan en 7 días</p>
+      </div>
+    </div>
+    {{if .ActiveSubs}}
+    <ul class="rows" role="list">
+      {{range .ActiveSubs}}
+      <li class="acc{{if .Expires}} is-soon{{end}}">
+        <span class="avatar" aria-hidden="true">{{inicial .Name}}</span>
+        <div class="acc-main">
+          <div class="acc-name">{{.Name}}{{if .Expires}} <span class="tag tag-warn">Caduca pronto</span>{{end}}</div>
+          <div class="acc-sub"><span>Desde {{fecha .Since}}</span><span class="sep" aria-hidden="true">·</span><span>Hasta {{fecha .Until}}</span></div>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{if not .ShowNames}}<p class="hint list-foot">Los nombres salen ocultos en parte para proteger la privacidad de los suscriptores.</p>{{end}}
+    {{else}}
+    <div class="empty-state small">
+      <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-users"/></svg></span>
+      <p class="muted">Ahora mismo no hay suscriptores activos.</p>
+    </div>
+    {{end}}
+  </section>
+
+  <p class="hint">Las ventas son las compras sueltas de tus vídeos. La suscripción da acceso a todo el contenido y no se reparte por vídeo. <a href="/">Ver la web →</a></p>
+</main>
+{{end}}

@@ -146,10 +146,16 @@ func TestMigrateAddsPhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range []string{"phone", "alert", "alert_at"} {
+	for _, c := range []string{"phone", "alert", "alert_at", "role"} {
 		if _, err := st.db.Exec(`ALTER TABLE users DROP COLUMN ` + c); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if _, err := st.db.Exec(`ALTER TABLE purchases DROP COLUMN price_cents`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.db.Exec(`DROP TABLE video_collaborators`); err != nil {
+		t.Fatal(err)
 	}
 	st.Close()
 
@@ -178,6 +184,9 @@ func TestMigrateAddsPhone(t *testing.T) {
 	st.ClearAlert(u.ID)
 	if u, _ = st.GetUser(u.ID); u.Alert != "" {
 		t.Fatalf("el aviso debería haberse quitado")
+	}
+	if c, err := st.CreateCollaborator("colab", "clave-colab-1"); err != nil || !c.IsCollab() {
+		t.Fatalf("colaborador tras migrar: %v", err)
 	}
 }
 

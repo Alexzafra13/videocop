@@ -4,10 +4,12 @@ package store
 // acuerdan fuera de la web (WhatsApp, Bizum, transferencia…) y el
 // administrador da el acceso desde el panel.
 
-// AddPurchase da acceso a un vídeo comprado (no falla si ya lo tenía).
+// AddPurchase da acceso a un vídeo comprado (no falla si ya lo tenía). Guarda
+// el precio que tenía el vídeo en ese momento, para las cuentas de ventas.
 func (s *Store) AddPurchase(userID int64, videoID string) error {
-	_, err := s.db.Exec(`INSERT OR IGNORE INTO purchases (user_id, video_id, created_at) VALUES (?, ?, ?)`,
-		userID, videoID, unix(s.now()))
+	_, err := s.db.Exec(`INSERT OR IGNORE INTO purchases (user_id, video_id, created_at, price_cents)
+		VALUES (?, ?, ?, (SELECT price_cents FROM videos WHERE id = ?))`,
+		userID, videoID, unix(s.now()), videoID)
 	return err
 }
 

@@ -46,6 +46,8 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 | `POST /admin/users[/{id}/extend\|expiry\|phone\|alert/clear\|purchases\|purchases/remove\|password\|logout\|disable\|enable\|delete]` | Admin | Cuentas y compras |
 | `POST /admin/videos[/{id}\|/retry\|/delete]`, `GET /admin/videos/{id}` | Admin | Vídeos |
 | `GET /admin/api/videos` | Admin | Progreso de conversión (JSON) |
+| `GET/POST /admin/colaboradores`, `POST /admin/colaboradores/opciones`, `POST /admin/users/{id}/videos` | Admin | Colaboradores, privacidad y sus vídeos |
+| `GET /colaborador` | Colaborador | Sus vídeos, ventas y suscriptores |
 | `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
 | `GET /manifest.webmanifest`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png` | Todos | Modo app; el icono se dibuja al arrancar |
 
@@ -65,6 +67,13 @@ La protección del navegador está en `web/static/protect.js` (solo se carga par
 - `canWatch` (en `access.go`): administrador, o `InSubscription && Subscribed`, o `ForSale && comprado`. Se comprueba al emitir el ticket en `handlePlayer` y en cada petición a `/media` y `/key` (`ticketOK`), así que retirar una compra o terminar la suscripción corta el vídeo al momento.
 - `HasAccess` ya solo significa «cuenta activa» (puede entrar); `Subscribed` es la suscripción. `expires_at = 0` es una cuenta de solo compras (`PurchaseOnly`).
 - Vistas previas (en `transcode/preview.go`): `RequestPreview` las genera de una en una desde la variante `v0` del HLS (copia la lista con la clave en un archivo temporal), con `preview_start` (-1 = 15 % del vídeo) y `preview_len` (0 = sin vista previa). Se piden al terminar cada conversión, al guardar cambios y al arrancar para las que falten.
+
+## Colaboradores
+
+- `users.role = 'collab'` (`store.RoleCollaborator`, `User.IsCollab`). No salen en `ListSubscribers` ni son «solo compras».
+- Tabla `video_collaborators (video_id, user_id, share)`: `share` es el porcentaje de cada venta suelta. `canWatch` deja ver el vídeo completo a sus colaboradores.
+- `purchases.price_cents` guarda el precio al comprar; `SalesOf` usa el actual si es 0 (compras antiguas).
+- El panel (`collab.go`) oculta los nombres con `maskName` salvo el ajuste `collab_names = 1`.
 
 ## Base de datos
 

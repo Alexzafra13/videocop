@@ -1,0 +1,143 @@
+{{define "title"}}Colaboradores · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
+{{define "content"}}
+<main class="wrap page admin">
+  {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
+
+  <section class="section">
+    <div class="section-bar">
+      <div>
+        <h1>Colaboradores</h1>
+        <p class="muted small">Ven completos los vídeos en los que participan, sus ventas, lo que les corresponde y los suscriptores activos.</p>
+      </div>
+      <details class="sheet sheet-form">
+        <summary class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nuevo colaborador</summary>
+        <div class="sheet-panel" role="dialog" aria-label="Nuevo colaborador">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <h2 class="sheet-title">Nuevo colaborador</h2>
+          <form method="post" action="/admin/colaboradores" class="stack">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="field">
+              <label for="cu">Usuario</label>
+              <input id="cu" name="username" type="text" required pattern="[a-zA-Z0-9._\-]{3,32}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="por ejemplo, marta.colab">
+            </div>
+            <div class="field">
+              <label for="cp">Contraseña</label>
+              <input id="cp" name="password" type="text" required minlength="8" value="{{.SuggestPassword}}" autocomplete="off" autocapitalize="none" spellcheck="false" class="mono">
+              <span class="hint">Generada al azar. Puedes cambiarla.</span>
+            </div>
+            <div class="field">
+              <label for="cph">WhatsApp <span class="opt-label">opcional</span></label>
+              <input id="cph" name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="+34 600 123 456">
+              <span class="hint">Para enviarle sus datos con un toque. Sale en la marca de agua cuando ve sus vídeos.</span>
+            </div>
+            <p class="hint">Después, asígnale sus vídeos desde ⋯ → Vídeos, o desde «Editar» en cada vídeo.</p>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Crear colaborador</button>
+          </form>
+        </div>
+      </details>
+    </div>
+
+    {{if .Collaborators}}
+    <ul class="rows" role="list">
+      {{range .Collaborators}}
+      <li class="acc{{if .Alert}} is-alert{{end}}{{if .Disabled}} is-off{{end}}">
+        <span class="avatar" aria-hidden="true">{{inicial .Username}}</span>
+        <div class="acc-main">
+          <div class="acc-name">{{.Username}}
+            {{if .Disabled}}<span class="tag">Desactivada</span>{{end}}
+            {{if .Alert}}<span class="tag tag-danger">Sospechosa</span>{{end}}
+          </div>
+          {{if .Alert}}<p class="acc-alert">{{.Alert}} · {{hace .AlertAt}}</p>{{end}}
+          <div class="acc-sub">
+            <span>{{len .Videos}} {{if eq (len .Videos) 1}}vídeo{{else}}vídeos{{end}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>{{.Sales}} {{if eq .Sales 1}}venta{{else}}ventas{{end}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>Le corresponde <strong class="money">{{precio .Earned}}</strong> de {{precio .Revenue}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>{{hace .LastSeenAt}}</span>
+            {{with .Phone}}<span class="wa-mini">{{template "wa-icon"}}{{telefono .}}</span>{{end}}
+          </div>
+          {{with .Videos}}<div class="collab-chips">{{range .}}<a class="tag" href="/admin/videos/{{.ID}}">{{.Title}} · {{.Share}} %</a>{{end}}</div>{{end}}
+        </div>
+        <div class="acc-actions">
+          <details class="sheet menu">
+            <summary class="icon-btn" aria-label="Más acciones para {{.Username}}" title="Más acciones"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+            <div class="sheet-panel" role="dialog" aria-label="Acciones para {{.Username}}">
+              <div class="sheet-grip" aria-hidden="true"></div>
+              <div class="sheet-title">{{.Username}}</div>
+              {{$c := .}}
+              <form method="post" action="/admin/users/{{.ID}}/videos" class="menu-field purchases">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <span class="menu-label">Vídeos en los que participa</span>
+                {{range $.AllVideos}}
+                <label class="check-row"><input type="checkbox" name="video" value="{{.ID}}" {{if index $c.Has .ID}}checked{{end}}><span>{{.Title}}</span></label>
+                {{else}}<p class="hint">Aún no hay vídeos publicados.</p>{{end}}
+                {{if $.AllVideos}}
+                <label for="s{{.ID}}">Porcentaje de las ventas para los vídeos nuevos que marques</label>
+                <div class="menu-field-row">
+                  <div class="input-suffix"><input id="s{{.ID}}" name="share" type="text" inputmode="numeric" value="50" autocomplete="off"><span>%</span></div>
+                  <button type="submit" class="btn btn-small">Guardar</button>
+                </div>
+                <span class="hint">Los que ya tenía conservan su porcentaje; puedes cambiarlo en «Editar» de cada vídeo.</span>
+                {{end}}
+              </form>
+              <form method="post" action="/admin/users/{{.ID}}/phone" class="menu-field">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <label for="p{{.ID}}">WhatsApp</label>
+                <div class="menu-field-row">
+                  <input id="p{{.ID}}" type="tel" inputmode="tel" name="phone" value="{{telefono .Phone}}" placeholder="+34 600 123 456" autocomplete="off">
+                  <button type="submit" class="btn btn-small">Guardar</button>
+                </div>
+              </form>
+              {{if .Alert}}<form method="post" action="/admin/users/{{.ID}}/alert/clear">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Quitar aviso de descarga</button>
+              </form>{{end}}
+              <form method="post" action="/admin/users/{{.ID}}/password" data-confirm="¿Generar una contraseña nueva para {{.Username}}? La actual dejará de funcionar.">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Nueva contraseña</button>
+              </form>
+              <form method="post" action="/admin/users/{{.ID}}/logout">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Cerrar su sesión</button>
+              </form>
+              {{if .Disabled}}
+              <form method="post" action="/admin/users/{{.ID}}/enable">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Activar cuenta</button>
+              </form>
+              {{else}}
+              <form method="post" action="/admin/users/{{.ID}}/disable">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item">Desactivar cuenta</button>
+              </form>
+              {{end}}
+              <form method="post" action="/admin/users/{{.ID}}/delete" data-confirm="¿Eliminar al colaborador {{.Username}}? Sus vídeos no se borran. No se puede deshacer.">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="menu-item danger">Eliminar colaborador</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="empty-state small">
+      <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-users"/></svg></span>
+      <p class="muted">Aún no hay colaboradores. Crea uno con «Nuevo colaborador» y asígnale sus vídeos.</p>
+    </div>
+    {{end}}
+  </section>
+
+  <section class="section">
+    <form method="post" action="/admin/colaboradores/opciones" class="card stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <h2 class="card-title">Privacidad</h2>
+      <label class="check-row"><input type="checkbox" name="names" value="1" {{if .ShowNames}}checked{{end}}><span>Mostrar a los colaboradores el usuario completo de quien compra y de los suscriptores</span></label>
+      <span class="hint">Desactivado, ven los nombres ocultos en parte (por ejemplo «la•••3»). Nunca ven teléfonos ni contraseñas.</span>
+      <div><button type="submit" class="btn btn-small">Guardar</button></div>
+    </form>
+  </section>
+</main>
+{{end}}

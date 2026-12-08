@@ -19,8 +19,18 @@ type User struct {
 	Phone      string    // WhatsApp del suscriptor, solo dígitos con prefijo de país (opcional)
 	Alert      string    // aviso de actividad sospechosa (intento de descarga), vacío si no hay
 	AlertAt    time.Time // cuándo se detectó por última vez
+	Role       string    // RoleSubscriber o RoleCollaborator (los administradores usan IsAdmin)
 	hash       string
 }
+
+// Tipos de cuenta que no son de administrador.
+const (
+	RoleSubscriber   = ""       // suscriptor o cuenta de solo compras
+	RoleCollaborator = "collab" // colaborador: ve sus vídeos y sus ventas
+)
+
+// IsCollab indica si es una cuenta de colaborador.
+func (u *User) IsCollab() bool { return !u.IsAdmin && u.Role == RoleCollaborator }
 
 // HasAccess indica si la cuenta puede entrar en la web (activa). Lo que puede
 // ver dentro depende de su suscripción y de sus compras.
@@ -38,19 +48,19 @@ func (u *User) Subscribed(now time.Time) bool {
 }
 
 // PurchaseOnly indica que la cuenta no tiene suscripción, solo compras.
-func (u *User) PurchaseOnly() bool { return !u.IsAdmin && u.ExpiresAt.IsZero() }
+func (u *User) PurchaseOnly() bool { return !u.IsAdmin && !u.IsCollab() && u.ExpiresAt.IsZero() }
 
 // Hash de referencia para comparar cuando el usuario no existe y que el
 // tiempo de respuesta no revele si un nombre de usuario existe.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("contraseña-de-relleno"), bcrypt.DefaultCost)
 
-const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone, alert, alert_at`
+const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone, alert, alert_at, role`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
 	var isAdmin, disabled int
 	var exp, created, seen, alertAt int64
-	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone, &u.Alert, &alertAt); err != nil {
+	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone, &u.Alert, &alertAt, &u.Role); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -112,9 +122,32 @@ func (s *Store) CountAdmins() (int, error) {
 	return n, err
 }
 
-// ListSubscribers devuelve los usuarios no administradores, los que caducan antes primero.
+// CreateCollaborator crea una cuenta de colaborador (sin suscripción: ve los
+// vídeos en los que participa y sus ventas).
+func (s *Store) CreateCollaborator(username, password string) (*User, error) {
+	u, err := s.CreateUser(username, password, false, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.db.Exec(`UPDATE users SET role = ? WHERE id = ?`, RoleCollaborator, u.ID); err != nil {
+		return nil, err
+	}
+	u.Role = RoleCollaborator
+	return u, nil
+}
+
+// ListSubscribers devuelve los suscriptores y cuentas de solo compras, los que caducan antes primero.
 func (s *Store) ListSubscribers() ([]*User, error) {
-	rows, err := s.db.Query(`SELECT ` + userCols + ` FROM users WHERE is_admin = 0 ORDER BY expires_at ASC, username ASC`)
+	return s.listUsers(`SELECT `+userCols+` FROM users WHERE is_admin = 0 AND role = ? ORDER BY expires_at ASC, username ASC`, RoleSubscriber)
+}
+
+// ListCollaborators devuelve las cuentas de colaborador por orden alfabético.
+func (s *Store) ListCollaborators() ([]*User, error) {
+	return s.listUsers(`SELECT `+userCols+` FROM users WHERE is_admin = 0 AND role = ? ORDER BY username ASC`, RoleCollaborator)
+}
+
+func (s *Store) listUsers(q string, args ...any) ([]*User, error) {
+	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		return nil, err
 	}

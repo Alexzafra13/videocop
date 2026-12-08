@@ -214,11 +214,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, r, token)
-	if u.IsAdmin {
+	switch {
+	case u.IsAdmin:
 		redirect(w, r, "/admin")
-		return
+	case u.IsCollab():
+		redirect(w, r, "/colaborador")
+	default:
+		redirect(w, r, "/")
 	}
-	redirect(w, r, "/")
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {

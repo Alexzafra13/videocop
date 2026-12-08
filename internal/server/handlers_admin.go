@@ -35,6 +35,8 @@ var notices = map[string]string{
 	"aviso":          "Aviso quitado.",
 	"compra":         "Compra añadida: ya puede ver el vídeo.",
 	"compra-quitada": "Compra retirada.",
+	"opciones":       "Opciones guardadas.",
+	"colab-videos":   "Vídeos del colaborador guardados.",
 }
 
 type subscriberRow struct {
@@ -214,7 +216,7 @@ func (s *Server) handleClearAlert(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=aviso#cuentas")
+	userDone(w, r, u, "aviso")
 }
 
 func (s *Server) handleSetPhone(w http.ResponseWriter, r *http.Request) {
@@ -231,7 +233,7 @@ func (s *Server) handleSetPhone(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=whatsapp#cuentas")
+	userDone(w, r, u, "whatsapp")
 }
 
 func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {
@@ -247,7 +249,7 @@ func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=ampliada#cuentas")
+	userDone(w, r, u, "ampliada")
 }
 
 func (s *Server) handleSetExpiry(w http.ResponseWriter, r *http.Request) {
@@ -265,7 +267,7 @@ func (s *Server) handleSetExpiry(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=fecha#cuentas")
+	userDone(w, r, u, "fecha")
 }
 
 func (s *Server) handleDisableUser(disabled bool) http.HandlerFunc {
@@ -279,9 +281,9 @@ func (s *Server) handleDisableUser(disabled bool) http.HandlerFunc {
 			return
 		}
 		if disabled {
-			redirect(w, r, "/admin?ok=desactivada#cuentas")
+			userDone(w, r, u, "desactivada")
 		} else {
-			redirect(w, r, "/admin?ok=activada#cuentas")
+			userDone(w, r, u, "activada")
 		}
 	}
 }
@@ -308,7 +310,7 @@ func (s *Server) handleLogoutUser(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=sesion#cuentas")
+	userDone(w, r, u, "sesion")
 }
 
 func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
@@ -320,7 +322,7 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=eliminada#cuentas")
+	userDone(w, r, u, "eliminada")
 }
 
 // ---------- vídeos ----------
@@ -462,7 +464,31 @@ func (s *Server) handleEditVideoPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{"Video": v})
+	collabs, err := s.store.ListCollaborators()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	current, err := s.store.VideoCollaborators()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	shares := map[int64]int{}
+	for _, c := range current[v.ID] {
+		shares[c.UserID] = c.Share
+	}
+	type opt struct {
+		*store.User
+		On    bool
+		Share int
+	}
+	opts := make([]opt, 0, len(collabs))
+	for _, c := range collabs {
+		pct, on := shares[c.ID]
+		opts = append(opts, opt{User: c, On: on, Share: pct})
+	}
+	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{"Video": v, "Collabs": opts})
 }
 
 func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
@@ -501,6 +527,23 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 		}
 		pstart = sec
 	}
+	// Colaboradores marcados, cada uno con su porcentaje de las ventas.
+	var collabShares map[int64]int
+	if r.PostFormValue("collabs") == "1" {
+		collabShares = map[int64]int{}
+		for _, raw := range r.PostForm["collab"] {
+			id, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil {
+				continue
+			}
+			pct, ok := parseShare(r.PostFormValue("share_" + raw))
+			if !ok {
+				s.renderError(w, r, http.StatusBadRequest, "El porcentaje de cada colaborador debe ser un número entre 0 y 100.")
+				return
+			}
+			collabShares[id] = pct
+		}
+	}
 	if err := s.store.UpdateVideoMeta(v.ID, title, description); err != nil {
 		s.serverError(w, r, err)
 		return
@@ -508,6 +551,12 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 	if err := s.store.UpdateVideoSale(v.ID, access, price); err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	if collabShares != nil {
+		if err := s.store.SetVideoCollaborators(v.ID, collabShares); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	if pstart != v.PreviewStart || plen != v.PreviewLen || (!v.PreviewReady && plen > 0) {
 		if err := s.store.SetPreview(v.ID, pstart, plen); err != nil {
@@ -625,7 +674,7 @@ func (s *Server) handleAddPurchase(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=compra#cuentas")
+	userDone(w, r, u, "compra")
 }
 
 // handleRemovePurchase retira el acceso a un vídeo comprado.
@@ -638,5 +687,5 @@ func (s *Server) handleRemovePurchase(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin?ok=compra-quitada#cuentas")
+	userDone(w, r, u, "compra-quitada")
 }

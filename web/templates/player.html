@@ -108,6 +108,8 @@
       </div>
       {{if not .BuyURL}}{{if not .RenewURL}}<p class="muted small">Contacta con nosotros para obtener acceso.</p>{{end}}{{end}}
     </section>
+    {{else if .Collab}}
+    <p class="owned-note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Participas en este vídeo como colaborador. <a href="/colaborador">Ver sus ventas</a></p>
     {{else if .Owned}}
     <p class="owned-note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Has comprado este vídeo: está disponible en tu cuenta.</p>
     {{end}}

@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS users (
 	last_seen_at  INTEGER NOT NULL DEFAULT 0,
 	phone         TEXT NOT NULL DEFAULT '',
 	alert         TEXT NOT NULL DEFAULT '',
-	alert_at      INTEGER NOT NULL DEFAULT 0
+	alert_at      INTEGER NOT NULL DEFAULT 0,
+	role          TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (
 	token_hash   TEXT PRIMARY KEY,
@@ -92,9 +93,17 @@ CREATE TABLE IF NOT EXISTS purchases (
 	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	video_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
 	created_at INTEGER NOT NULL,
+	price_cents INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (user_id, video_id)
 );
 CREATE INDEX IF NOT EXISTS purchases_video ON purchases(video_id);
+CREATE TABLE IF NOT EXISTS video_collaborators (
+	video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	share    INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (video_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS video_collaborators_user ON video_collaborators(user_id);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
@@ -110,6 +119,8 @@ func (s *Store) migrate() error {
 		{"users", "phone", "TEXT NOT NULL DEFAULT ''"},
 		{"users", "alert", "TEXT NOT NULL DEFAULT ''"},
 		{"users", "alert_at", "INTEGER NOT NULL DEFAULT 0"},
+		{"users", "role", "TEXT NOT NULL DEFAULT ''"},
+		{"purchases", "price_cents", "INTEGER NOT NULL DEFAULT 0"},
 		{"videos", "access", "TEXT NOT NULL DEFAULT 'sub'"},
 		{"videos", "price_cents", "INTEGER NOT NULL DEFAULT 0"},
 		{"videos", "preview_start", "REAL NOT NULL DEFAULT -1"},

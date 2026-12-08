@@ -81,9 +81,11 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	}
 	data := map[string]any{"Video": v, "More": moreCards}
 	owned := !sess.User.IsAdmin && s.store.HasPurchase(sess.User.ID, v.ID)
-	if s.canWatch(sess.User, v, owned) {
+	collab := sess.User.IsCollab() && s.store.IsCollaborator(sess.User.ID, v.ID)
+	if s.canWatch(sess.User, v, owned, collab) {
 		data["Ticket"], data["TicketMask"] = s.tickets.issue(sess.TokenHash, v.ID, s.store.Now())
 		data["Owned"] = owned
+		data["Collab"] = collab
 	} else {
 		// Sin acceso: vista previa y formas de conseguirlo.
 		data["Locked"] = true

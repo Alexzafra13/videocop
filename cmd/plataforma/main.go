@@ -73,7 +73,7 @@ func runCommand(cfg config.Config, args []string) error {
 		u, err := st.GetUserByUsername(args[1])
 		switch {
 		case err == nil && !u.IsAdmin:
-			return fmt.Errorf("%q es un suscriptor, no un administrador", args[1])
+			return fmt.Errorf("%q no es un administrador (es una cuenta de suscriptor o colaborador)", args[1])
 		case err == nil:
 			if err := st.SetPassword(u.ID, password); err != nil {
 				return err

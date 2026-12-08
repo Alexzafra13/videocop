@@ -17,6 +17,7 @@ import (
 var adminTabs = map[string]string{
 	"admin.html": "cuentas", "credentials.html": "cuentas",
 	"video_edit.html": "videos", "settings.html": "ajustes",
+	"collaborators.html": "colaboradores",
 }
 
 var meses = [...]string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
@@ -90,6 +91,11 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 			data["Subscribed"] = u.Subscribed(now)
 			data["RenewURL"] = s.renewLink(u.Username)
 			switch {
+			case u.IsCollab():
+				data["JoinURL"] = s.joinLink(u.Username)
+				if u.Subscribed(now) {
+					data["DaysLeft"] = int(u.ExpiresAt.Sub(now).Hours()/24) + 1
+				}
 			case u.PurchaseOnly():
 				data["JoinURL"] = s.joinLink(u.Username)
 			case u.Subscribed(now):

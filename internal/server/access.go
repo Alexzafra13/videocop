@@ -12,25 +12,32 @@ import (
 // Acceso por vídeo. Cada vídeo puede estar incluido en la suscripción, solo a
 // la venta o ambas cosas. Una cuenta lo puede ver si:
 //   - el vídeo entra en la suscripción y la suya está vigente, o
-//   - el vídeo está a la venta y lo ha comprado.
+//   - el vídeo está a la venta y lo ha comprado, o
+//   - es colaborador de ese vídeo.
 // Quien no puede verlo ve su vista previa y cómo conseguirlo.
 
-func (s *Server) canWatch(u *store.User, v *store.Video, owned bool) bool {
+func (s *Server) canWatch(u *store.User, v *store.Video, owned, collab bool) bool {
 	if u.IsAdmin {
 		return true
 	}
 	if u.Disabled {
 		return false
 	}
-	return (v.InSubscription() && u.Subscribed(s.store.Now())) || (v.ForSale() && owned)
+	return collab || (v.InSubscription() && u.Subscribed(s.store.Now())) || (v.ForSale() && owned)
 }
 
-// canWatchID consulta la compra solo si hace falta.
+// canWatchID consulta la compra y la colaboración solo si hace falta.
 func (s *Server) canWatchID(u *store.User, v *store.Video) bool {
-	if s.canWatch(u, v, false) {
+	if s.canWatch(u, v, false, false) {
 		return true
 	}
-	return v.ForSale() && s.canWatch(u, v, s.store.HasPurchase(u.ID, v.ID))
+	if u.Disabled {
+		return false
+	}
+	if u.IsCollab() && s.store.IsCollaborator(u.ID, v.ID) {
+		return true
+	}
+	return v.ForSale() && s.store.HasPurchase(u.ID, v.ID)
 }
 
 // card es un vídeo tal como lo ve una cuenta concreta.
@@ -38,19 +45,27 @@ type card struct {
 	*store.Video
 	Locked bool // no lo puede ver todavía
 	Owned  bool // lo ha comprado
+	Collab bool // participa como colaborador
 }
 
 func (s *Server) cards(u *store.User, videos []*store.Video) ([]card, error) {
 	owned := map[string]bool{}
+	collab := map[string]int{}
 	if !u.IsAdmin {
 		var err error
 		if owned, err = s.store.PurchasedIDs(u.ID); err != nil {
 			return nil, err
 		}
+		if u.IsCollab() {
+			if collab, err = s.store.CollabShares(u.ID); err != nil {
+				return nil, err
+			}
+		}
 	}
 	out := make([]card, len(videos))
 	for i, v := range videos {
-		out[i] = card{Video: v, Owned: owned[v.ID], Locked: !s.canWatch(u, v, owned[v.ID])}
+		_, isCollab := collab[v.ID]
+		out[i] = card{Video: v, Owned: owned[v.ID], Collab: isCollab, Locked: !s.canWatch(u, v, owned[v.ID], isCollab)}
 	}
 	return out, nil
 }

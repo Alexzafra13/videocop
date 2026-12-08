@@ -112,6 +112,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /thumb/{id}", s.requireMedia(s.handleThumb))
 	mux.HandleFunc("GET /preview/{id}", s.requireMedia(s.handlePreview))
 
+	// Colaboradores
+	mux.HandleFunc("GET /colaborador", s.requireCollab(s.handleCollabPanel))
+
 	// Administración
 	mux.HandleFunc("GET /admin", s.requireAdmin(s.handleAdmin))
 	mux.HandleFunc("POST /admin/users", s.requireAdmin(s.handleCreateUser))
@@ -132,6 +135,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/videos/{id}/retry", s.requireAdmin(s.handleRetryVideo))
 	mux.HandleFunc("POST /admin/videos/{id}/delete", s.requireAdmin(s.handleDeleteVideo))
 	mux.HandleFunc("GET /admin/api/videos", s.requireAdmin(s.handleVideoStatus))
+	mux.HandleFunc("GET /admin/colaboradores", s.requireAdmin(s.handleCollaboratorsPage))
+	mux.HandleFunc("POST /admin/colaboradores", s.requireAdmin(s.handleCreateCollaborator))
+	mux.HandleFunc("POST /admin/colaboradores/opciones", s.requireAdmin(s.handleCollabOptions))
+	mux.HandleFunc("POST /admin/users/{id}/videos", s.requireAdmin(s.handleSetCollabVideos))
 	mux.HandleFunc("GET /admin/ajustes", s.requireAdmin(s.handleSettingsPage))
 	mux.HandleFunc("POST /admin/ajustes", s.requireAdmin(s.handleSettings))
 
