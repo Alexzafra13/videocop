@@ -4,10 +4,10 @@
 {{define "content"}}
 <main class="wrap page narrow">
   <h1>Ajustes</h1>
-  <p class="muted page-lead">Se aplican al momento, sin reiniciar nada.</p>
+  <p class="muted page-lead">Se aplican al momento, sin reiniciar nada. · <a href="/admin/actividad">Registro de actividad</a></p>
 
   {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
-  {{if .Saved}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Ajustes guardados.</p>{{end}}
+  {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
 
   <form method="post" action="/admin/ajustes" class="stack">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -53,5 +53,49 @@
     </div>
     <div><button type="submit" class="btn btn-primary btn-lg">Guardar cambios</button></div>
   </form>
+
+  {{with .Usage}}
+  <section class="card stack" id="almacenamiento">
+    <h2 class="card-title">Almacenamiento</h2>
+    {{if .Known}}
+    <progress class="disk{{if .Low}} disk-low{{end}}" max="100" value="{{.UsedPct}}" aria-label="Disco usado al {{.UsedPct}} %"></progress>
+    <p class="{{if .Low}}alert alert-error{{else}}hint{{end}}">{{if .Low}}Queda poco espacio: {{end}}{{tamano .Free}} libres de {{tamano .Total}}.{{if .Low}} Borra originales o vídeos antiguos, o amplía el disco: sin espacio no se pueden subir ni convertir vídeos.{{end}}</p>
+    {{end}}
+    <ul class="kv" role="list">
+      <li><span>Vídeos y fotos convertidos</span><strong>{{tamano .Videos}}</strong></li>
+      <li><span>Archivos originales</span><strong>{{tamano .Originals}}</strong></li>
+      <li><span>Consentimientos</span><strong>{{tamano .Consents}}</strong></li>
+      <li><span>Copias de la base de datos</span><strong>{{tamano .Backups}}</strong></li>
+    </ul>
+  </section>
+  {{end}}
+  {{if .WithOriginal}}
+  <section class="card stack">
+    <h2 class="card-title">Archivos originales</h2>
+    <p class="hint">Son los archivos que subiste, antes de convertirlos. No hacen falta para ver los vídeos; solo sirven para volver a convertirlos. Bórralos si necesitas espacio (antes, guárdalos en otro sitio si los quieres).{{if .KeepOriginals}} Para no guardarlos más, pon <code>KEEP_ORIGINALS=false</code>.{{end}}</p>
+    <ul class="kv" role="list">
+      {{range .WithOriginal}}<li><span>{{.Title}}</span><strong>{{tamano (index $.Usage.OriginalSize .ID)}}</strong>
+        <form method="post" action="/admin/videos/{{.ID}}/original/delete" class="inline" data-confirm="¿Borrar el original de «{{.Title}}»? El vídeo se sigue viendo igual."><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="icon-btn icon-btn-sm icon-btn-danger" aria-label="Borrar original" title="Borrar original"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></form></li>{{end}}
+    </ul>
+    <form method="post" action="/admin/originales/delete" data-confirm="¿Borrar todos los originales? Los vídeos se siguen viendo igual.">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-small">Borrar todos ({{tamano .Usage.Originals}})</button>
+    </form>
+  </section>
+  {{end}}
+
+  <section class="card stack" id="copias">
+    <h2 class="card-title">Copias de seguridad</h2>
+    <p class="hint">Cada día se guarda sola una copia de la base de datos (cuentas, compras, cobros, claves de los vídeos) y se conservan las {{len .Backups}} últimas, hasta 14. Descarga una de vez en cuando y guárdala fuera del servidor: si el disco falla, una copia en el mismo disco no sirve. Los vídeos se copian aparte (ver la guía de instalación).</p>
+    {{if .Backups}}
+    <ul class="kv" role="list">
+      {{range .Backups}}<li><span>{{fechaHora .At}}</span><strong>{{tamano .Size}}</strong><a class="btn btn-small" href="/admin/copias/{{.Name}}" download>Descargar</a></li>{{end}}
+    </ul>
+    {{end}}
+    <form method="post" action="/admin/copias">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-small">Hacer una copia ahora</button>
+    </form>
+  </section>
 </main>
 {{end}}

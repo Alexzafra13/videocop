@@ -251,6 +251,7 @@ func (s *Server) handleAddPayment(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "cobro", "Anotó un cobro de "+precio(amount)+noteSuffix(who))
 	redirect(w, r, "/admin/ingresos?ok=anotado")
 }
 
@@ -272,6 +273,7 @@ func (s *Server) handleDeletePayment(w http.ResponseWriter, r *http.Request) {
 	if m := r.PostFormValue("mes"); len(m) == 7 {
 		back += "&mes=" + m
 	}
+	s.audit(r, "cobro", "Borró un cobro anotado")
 	redirect(w, r, back)
 }
 
@@ -285,6 +287,7 @@ func (s *Server) handlePrices(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusBadRequest, problem)
 		return
 	}
+	s.audit(r, "cobro", "Cambió los precios de la suscripción")
 	redirect(w, r, "/admin/ingresos?ok=precios")
 }
 

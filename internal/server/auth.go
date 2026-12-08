@@ -203,6 +203,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		}
 		s.limiter.fail(ip)
 		s.userLimiter.fail(userKey)
+		if a, err := s.store.GetUserByUsername(username); err == nil && a.IsAdmin {
+			s.auditAs(r, a.Username, "acceso", "Contraseña incorrecta al entrar")
+		}
 		fail("Usuario o contraseña incorrectos.")
 		return
 	}
@@ -226,6 +229,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	s.rememberAge(w, r)
 	switch {
 	case u.IsAdmin:
+		s.auditAs(r, u.Username, "acceso", "Entró en el panel")
 		redirect(w, r, "/admin")
 	case u.IsCollab():
 		redirect(w, r, "/colaborador")

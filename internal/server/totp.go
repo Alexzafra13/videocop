@@ -206,6 +206,7 @@ func (s *Server) handleCode(w http.ResponseWriter, r *http.Request) {
 	}
 	if !valid {
 		s.limiter.fail(ip)
+		s.auditAs(r, u.Username, "acceso", "Código de verificación incorrecto")
 		s.render(w, r, "login_code.html", http.StatusUnauthorized, map[string]any{"Error": "El código no es correcto o ya se ha usado. Escribe el que muestra ahora la app."})
 		return
 	}
@@ -217,6 +218,7 @@ func (s *Server) handleCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, r, token)
+	s.auditAs(r, u.Username, "acceso", "Entró en el panel (con verificación en dos pasos)")
 	redirect(w, r, "/admin")
 }
 
@@ -276,6 +278,7 @@ func (s *Server) handleTOTPEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("verificación en dos pasos activada", "usuario", u.Username)
+	s.audit(r, "ajustes", "Activó la verificación en dos pasos")
 	s.render(w, r, "totp_codes.html", http.StatusOK, map[string]any{"Codes": codes})
 }
 
@@ -290,5 +293,6 @@ func (s *Server) handleTOTPDisable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("verificación en dos pasos desactivada", "usuario", u.Username)
+	s.audit(r, "ajustes", "Desactivó la verificación en dos pasos")
 	redirect(w, r, "/admin/cuenta?ok=2fa-off")
 }

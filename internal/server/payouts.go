@@ -62,7 +62,7 @@ func (s *Server) handleAddPayout(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "pago")
+	s.userDone(w, r, u, "pago")
 }
 
 func (s *Server) handleDeletePayout(w http.ResponseWriter, r *http.Request) {
@@ -79,6 +79,7 @@ func (s *Server) handleDeletePayout(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "cobro", "Borró un pago a un colaborador")
 	redirect(w, r, "/admin/colaboradores?ok=pago-borrado")
 }
 

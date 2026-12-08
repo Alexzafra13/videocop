@@ -155,6 +155,15 @@ CREATE TABLE IF NOT EXISTS views (
 	PRIMARY KEY (video_id, user_id, day)
 );
 CREATE INDEX IF NOT EXISTS views_day ON views(day);
+CREATE TABLE IF NOT EXISTS audit (
+	id       INTEGER PRIMARY KEY AUTOINCREMENT,
+	at       INTEGER NOT NULL,
+	username TEXT NOT NULL DEFAULT '',
+	ip       TEXT NOT NULL DEFAULT '',
+	kind     TEXT NOT NULL DEFAULT '',
+	text     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS audit_at ON audit(at);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL

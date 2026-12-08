@@ -105,6 +105,7 @@ func (s *Server) handleAddConsent(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "video", "Subió un consentimiento a «"+v.Title+"»")
 	redirect(w, r, "/admin/videos/"+v.ID+"?ok=doc#consentimientos")
 }
 
@@ -164,5 +165,6 @@ func (s *Server) handleDeleteConsent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	os.Remove(s.consentPath(c))
+	s.audit(r, "video", "Borró un consentimiento")
 	redirect(w, r, "/admin/videos/"+c.VideoID+"?ok=doc-borrado#consentimientos")
 }

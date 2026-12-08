@@ -895,3 +895,18 @@ html.shielded .player .shield { visibility: visible !important; }
 .install[hidden] { display: none; }
 .install-steps { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--text-2, var(--muted)); }
 .install-steps .i { width: 16px; height: 16px; vertical-align: -3px; }
+
+/* Almacenamiento, copias y actividad */
+progress.disk { width: 100%; height: 10px; }
+progress.disk-low::-webkit-progress-value { background: #FF453A; }
+progress.disk-low::-moz-progress-bar { background: #FF453A; }
+.kv { list-style: none; margin: 0; padding: 0; }
+.kv li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.kv li:last-child { border-bottom: 0; }
+.kv li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2, var(--muted)); }
+.kv li > strong { font-variant-numeric: tabular-nums; }
+.audit-list li { align-items: flex-start; }
+.audit-when { flex: none; width: 128px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.audit-text { flex: 1; min-width: 0; }
+.audit-meta { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.disk-alert { display: flex; gap: 10px; align-items: center; }

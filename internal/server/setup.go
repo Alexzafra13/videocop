@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"plataforma/internal/store"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -90,15 +91,49 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 
 // ---------- ajustes ----------
 
+var settingsNotices = map[string]string{
+	"1":          "Ajustes guardados.",
+	"copia":      "Copia de seguridad hecha.",
+	"original":   "Original borrado.",
+	"originales": "Originales borrados.",
+}
+
 func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "settings.html", http.StatusOK, map[string]any{
+	s.renderSettings(w, r, http.StatusOK, map[string]any{
 		"SiteValue":     s.site(),
 		"ContactValue":  s.contactNote(),
 		"WhatsAppValue": prettyPhone(s.whatsappNumber()),
 		"Legal":         s.legalValues(),
 		"IOSNativeFS":   s.iosNativeFS(),
-		"Saved":         r.URL.Query().Has("ok"),
+		"Notice":        settingsNotices[r.URL.Query().Get("ok")],
 	})
+}
+
+// renderSettings añade a la página de ajustes las copias y el almacenamiento.
+func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, status int, data map[string]any) {
+	videos, err := s.store.ListVideos(false, false)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	usage := s.diskUsage(videos, r.URL.Query().Get("ok") != "")
+	var withOriginal []*store.Video
+	for _, v := range videos {
+		if usage.HasOriginal[v.ID] && v.Ready() {
+			withOriginal = append(withOriginal, v)
+		}
+	}
+	data["Backups"] = s.listBackups()
+	data["Usage"] = usage
+	data["WithOriginal"] = withOriginal
+	data["KeepOriginals"] = s.cfg.KeepOriginals
+	if _, ok := data["Legal"]; !ok {
+		data["Legal"] = s.legalValues()
+	}
+	if _, ok := data["IOSNativeFS"]; !ok {
+		data["IOSNativeFS"] = s.iosNativeFS()
+	}
+	s.render(w, r, "settings.html", status, data)
 }
 
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
@@ -116,7 +151,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		problem = "El número de WhatsApp no es válido. Escríbelo con el prefijo del país, por ejemplo +34 600 123 456."
 	}
 	if problem != "" {
-		s.render(w, r, "settings.html", http.StatusBadRequest, map[string]any{
+		s.renderSettings(w, r, http.StatusBadRequest, map[string]any{
 			"Error":         problem,
 			"SiteValue":     site,
 			"ContactValue":  contact,
@@ -152,11 +187,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	} else if problem != "" {
-		s.render(w, r, "settings.html", http.StatusBadRequest, map[string]any{
+		s.renderSettings(w, r, http.StatusBadRequest, map[string]any{
 			"Error": problem, "SiteValue": site, "ContactValue": contact, "WhatsAppValue": waRaw, "Legal": s.legalValues(),
 		})
 		return
 	}
+	s.audit(r, "ajustes", "Cambió los ajustes")
 	redirect(w, r, "/admin/ajustes?ok=1")
 }
 

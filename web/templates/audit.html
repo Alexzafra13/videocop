@@ -1,0 +1,27 @@
+{{define "title"}}Actividad · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
+{{define "content"}}
+<main class="wrap page narrow">
+  <a class="back" href="/admin/ajustes"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver a Ajustes</a>
+  <h1>Registro de actividad</h1>
+  <p class="muted page-lead">Lo que se ha hecho desde el panel y las entradas a tu cuenta, con la dirección IP. Se guarda un año.</p>
+  <nav class="tag-chips" aria-label="Filtrar">
+    <a class="tchip{{if not .Kind}} on{{end}}" href="/admin/actividad">Todo</a>
+    {{range .Kinds}}<a class="tchip{{if eq .Key $.Kind}} on{{end}}" href="/admin/actividad?tipo={{.Key}}">{{.Label}}</a>{{end}}
+  </nav>
+  {{if .Entries}}
+  <ul class="kv audit-list card" role="list">
+    {{range .Entries}}
+    <li><span class="audit-when">{{fechaHora .At}}</span><div class="audit-text">{{.Text}}<span class="audit-meta">{{if .Username}}{{.Username}} · {{end}}{{.IP}}</span></div></li>
+    {{end}}
+  </ul>
+  <div class="row">
+    {{if .Page}}<a class="btn btn-small" href="/admin/actividad?p={{add .Page -1}}{{with .Kind}}&tipo={{.}}{{end}}">← Más recientes</a>{{end}}
+    {{if .More}}<a class="btn btn-small" href="/admin/actividad?p={{add .Page 1}}{{with .Kind}}&tipo={{.}}{{end}}">Más antiguas →</a>{{end}}
+  </div>
+  {{else}}
+  <div class="empty-state small"><p class="muted">Aún no hay nada anotado.</p></div>
+  {{end}}
+</main>
+{{end}}

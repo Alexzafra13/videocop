@@ -60,6 +60,7 @@ func (s *Server) handleAccountUsername(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("administrador renombrado", "antes", u.Username, "ahora", username)
+	s.audit(r, "ajustes", "Cambió su nombre de usuario")
 	redirect(w, r, "/admin/cuenta?ok=usuario")
 }
 
@@ -93,6 +94,7 @@ func (s *Server) handleAccountPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, r, token)
+	s.audit(r, "ajustes", "Cambió su contraseña")
 	redirect(w, r, "/admin/cuenta?ok=clave")
 }
 
@@ -102,5 +104,6 @@ func (s *Server) handleAccountSessions(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "ajustes", "Cerró sus otras sesiones")
 	redirect(w, r, "/admin/cuenta?ok=sesiones")
 }

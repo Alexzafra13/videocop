@@ -58,7 +58,7 @@ func (w *Worker) UploadPath(id string) string {
 func (w *Worker) VideoDir(id string) string  { return filepath.Join(w.dataDir, "videos", id) }
 func (w *Worker) HLSDir(id string) string    { return filepath.Join(w.VideoDir(id), "hls") }
 func (w *Worker) ThumbPath(id string) string { return filepath.Join(w.VideoDir(id), "thumb.jpg") }
-func (w *Worker) originalPath(id, sourceName string) string {
+func (w *Worker) OriginalPath(id, sourceName string) string {
 	ext := strings.ToLower(filepath.Ext(sourceName))
 	if len(ext) > 6 || strings.ContainsAny(ext, `/\`) {
 		ext = ""
@@ -144,7 +144,7 @@ func (w *Worker) Remove(id, sourceName string) {
 	w.Cancel(id)
 	os.RemoveAll(w.VideoDir(id))
 	os.Remove(w.UploadPath(id))
-	os.Remove(w.originalPath(id, sourceName))
+	os.Remove(w.OriginalPath(id, sourceName))
 }
 
 func (w *Worker) process(parent context.Context, id string) {
@@ -266,7 +266,7 @@ func (w *Worker) convert(ctx context.Context, v *store.Video) (float64, error) {
 	}
 
 	if w.keepOrig {
-		if err := os.Rename(src, w.originalPath(v.ID, v.SourceName)); err != nil {
+		if err := os.Rename(src, w.OriginalPath(v.ID, v.SourceName)); err != nil {
 			w.log.Warn("no se pudo guardar el original", "id", v.ID, "err", err)
 		}
 	} else {

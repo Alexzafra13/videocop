@@ -161,6 +161,7 @@ func (s *Server) handleCreateAlbum(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("galería creada", "id", id)
+	s.audit(r, "video", "Creó una galería de fotos")
 	redirect(w, r, "/admin/videos/"+id+"?ok=galeria")
 }
 
@@ -182,6 +183,7 @@ func (s *Server) handleAddPhotos(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusBadRequest, msg)
 		return
 	}
+	s.audit(r, "video", "Añadió fotos a «"+v.Title+"»")
 	redirect(w, r, "/admin/videos/"+v.ID+"?ok=fotos#fotos")
 }
 
@@ -220,6 +222,7 @@ func (s *Server) handleDeletePhoto(w http.ResponseWriter, r *http.Request) {
 			s.log.Warn("no se pudo hacer la portada", "id", p.AlbumID, "err", err)
 		}
 	}
+	s.audit(r, "video", "Borró una foto")
 	redirect(w, r, "/admin/videos/"+p.AlbumID+"?ok=foto-borrada#fotos")
 }
 

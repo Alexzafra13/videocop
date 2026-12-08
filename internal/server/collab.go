@@ -314,6 +314,7 @@ func (s *Server) handleCreateCollaborator(w http.ResponseWriter, r *http.Request
 		}
 		u.Phone = phone
 	}
+	s.audit(r, "cuenta", "Creó el colaborador · "+u.Username)
 	s.renderCredentials(w, r, "Colaborador creado", u, password)
 }
 
@@ -327,6 +328,7 @@ func (s *Server) handleCollabOptions(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "ajustes", "Cambió la privacidad de los colaboradores")
 	redirect(w, r, "/admin/colaboradores?ok=opciones")
 }
 
@@ -359,6 +361,7 @@ func (s *Server) handleSetCollabVideos(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "cuenta", "Cambió los vídeos de "+u.Username)
 	redirect(w, r, "/admin/colaboradores?ok=colab-videos")
 }
 
@@ -373,10 +376,30 @@ func parseShare(in string) (int, bool) {
 }
 
 // userDone vuelve a la lista de la que viene la cuenta tras una acción.
-func userDone(w http.ResponseWriter, r *http.Request, u *store.User, code string) {
+func (s *Server) userDone(w http.ResponseWriter, r *http.Request, u *store.User, code string) {
+	if text, ok := userAuditText[code]; ok {
+		s.audit(r, "cuenta", text+" · "+u.Username)
+	}
 	if u.IsCollab() {
 		redirect(w, r, "/admin/colaboradores?ok="+code)
 		return
 	}
 	redirect(w, r, "/admin?ok="+code+"#cuentas")
+}
+
+// userAuditText describe en el registro de actividad cada acción sobre una cuenta.
+var userAuditText = map[string]string{
+	"aviso":          "Quitó el aviso de descarga",
+	"whatsapp":       "Cambió el WhatsApp",
+	"ampliada":       "Renovó la cuenta",
+	"ampliada-cobro": "Renovó la cuenta",
+	"fecha":          "Cambió la fecha de caducidad",
+	"desactivada":    "Desactivó la cuenta",
+	"activada":       "Activó la cuenta",
+	"sesion":         "Cerró su sesión",
+	"eliminada":      "Eliminó la cuenta",
+	"compra":         "Le dio una compra",
+	"compra-quitada": "Le quitó una compra",
+	"pago":           "Anotó un pago al colaborador",
+	"colab-videos":   "Cambió los vídeos del colaborador",
 }

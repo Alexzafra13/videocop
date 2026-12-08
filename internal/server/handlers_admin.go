@@ -148,6 +148,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"DocCounts":       docCounts,
 		"Views":           views,
 		"MonthIncome":     monthIncome,
+		"Usage":           s.diskUsage(videos, false),
 		"MonthName":       mesesLargos[s.store.Now().In(s.cfg.Location).Month()-1],
 		"Prices":          s.planPrices(),
 		"Subscribers":     rows,
@@ -225,6 +226,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
+			s.audit(r, "cuenta", "Creó la cuenta · "+u.Username)
 			s.renderCredentials(w, r, "Cuenta creada", u, password)
 			return
 		}
@@ -254,7 +256,7 @@ func (s *Server) handleClearAlert(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "aviso")
+	s.userDone(w, r, u, "aviso")
 }
 
 func (s *Server) handleSetPhone(w http.ResponseWriter, r *http.Request) {
@@ -271,7 +273,7 @@ func (s *Server) handleSetPhone(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "whatsapp")
+	s.userDone(w, r, u, "whatsapp")
 }
 
 func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {
@@ -297,10 +299,10 @@ func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		userDone(w, r, u, "ampliada-cobro")
+		s.userDone(w, r, u, "ampliada-cobro")
 		return
 	}
-	userDone(w, r, u, "ampliada")
+	s.userDone(w, r, u, "ampliada")
 }
 
 func (s *Server) handleSetExpiry(w http.ResponseWriter, r *http.Request) {
@@ -318,7 +320,7 @@ func (s *Server) handleSetExpiry(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "fecha")
+	s.userDone(w, r, u, "fecha")
 }
 
 func (s *Server) handleDisableUser(disabled bool) http.HandlerFunc {
@@ -332,9 +334,9 @@ func (s *Server) handleDisableUser(disabled bool) http.HandlerFunc {
 			return
 		}
 		if disabled {
-			userDone(w, r, u, "desactivada")
+			s.userDone(w, r, u, "desactivada")
 		} else {
-			userDone(w, r, u, "activada")
+			s.userDone(w, r, u, "activada")
 		}
 	}
 }
@@ -349,6 +351,7 @@ func (s *Server) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.audit(r, "cuenta", "Generó una contraseña nueva · "+u.Username)
 	s.renderCredentials(w, r, "Contraseña nueva", u, pw)
 }
 
@@ -361,7 +364,7 @@ func (s *Server) handleLogoutUser(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "sesion")
+	s.userDone(w, r, u, "sesion")
 }
 
 func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
@@ -373,7 +376,7 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "eliminada")
+	s.userDone(w, r, u, "eliminada")
 }
 
 // ---------- vídeos ----------
@@ -485,6 +488,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"id": id, "redirect": "/admin?ok=subido#videos"})
 		return
 	}
+	s.audit(r, "video", "Subió el vídeo «"+title+"»")
 	redirect(w, r, "/admin?ok=subido#videos")
 }
 
@@ -637,6 +641,7 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	s.audit(r, "video", "Editó «"+title+"»")
 	if v.IsAlbum() {
 		redirect(w, r, "/admin?ok=guardado#videos")
 		return
@@ -650,6 +655,7 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 			s.worker.RequestPreview(v.ID)
 		}
 	}
+
 	redirect(w, r, "/admin?ok=guardado#videos")
 }
 
@@ -686,6 +692,8 @@ func (s *Server) handleDeleteVideo(w http.ResponseWriter, r *http.Request) {
 	}
 	s.worker.Remove(v.ID, v.SourceName)
 	s.removeConsentFiles(docs)
+	forgetUsage()
+	s.audit(r, "video", "Borró «"+v.Title+"»")
 	redirect(w, r, "/admin?ok=video-borrado#videos")
 }
 
@@ -759,7 +767,7 @@ func (s *Server) handleAddPurchase(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "compra")
+	s.userDone(w, r, u, "compra")
 }
 
 // handleRemovePurchase retira el acceso a un vídeo comprado.
@@ -772,5 +780,5 @@ func (s *Server) handleRemovePurchase(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	userDone(w, r, u, "compra-quitada")
+	s.userDone(w, r, u, "compra-quitada")
 }

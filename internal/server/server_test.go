@@ -30,6 +30,7 @@ type testEnv struct {
 	worker *transcode.Worker
 	now    *time.Time
 	dir    string
+	s      *Server
 }
 
 func newEnv(t *testing.T) *testEnv {
@@ -66,7 +67,7 @@ func newEnvWith(t *testing.T, withAdmin bool) *testEnv {
 	}
 	hs := httptest.NewServer(s.Handler())
 	t.Cleanup(func() { hs.Close(); st.Close() })
-	return &testEnv{t: t, srv: hs, st: st, worker: w, now: &now, dir: dir}
+	return &testEnv{t: t, srv: hs, st: st, worker: w, now: &now, dir: dir, s: s}
 }
 
 func (e *testEnv) client() *http.Client {

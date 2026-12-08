@@ -19,6 +19,7 @@ var adminTabs = map[string]string{
 	"video_edit.html": "videos", "settings.html": "ajustes",
 	"collaborators.html": "colaboradores", "account.html": "cuenta",
 	"income.html":     "ingresos",
+	"audit.html":      "ajustes",
 	"totp_setup.html": "cuenta", "totp_codes.html": "cuenta",
 }
 
@@ -32,6 +33,8 @@ func (s *Server) loadTemplates() error {
 		"duracion":    duracion,
 		"precio":      precio,
 		"euros":       euros,
+		"tamano":      tamano,
+		"add":         func(a, b int) int { return a + b },
 		"precioNum":   func(c int) string { return strings.TrimSuffix(precio(c), " €") },
 		"reloj":       duracion,
 		"previewLens": func() []float64 { return []float64{0, 5, 8, 10, 15, 20, 30} },

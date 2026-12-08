@@ -171,6 +171,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/ingresos", s.requireAdmin(s.handleAddPayment))
 	mux.HandleFunc("POST /admin/ingresos/precios", s.requireAdmin(s.handlePrices))
 	mux.HandleFunc("POST /admin/ingresos/{pid}/delete", s.requireAdmin(s.handleDeletePayment))
+	mux.HandleFunc("GET /admin/actividad", s.requireAdmin(s.handleAuditPage))
+	mux.HandleFunc("POST /admin/copias", s.requireAdmin(s.handleMakeBackup))
+	mux.HandleFunc("GET /admin/copias/{name}", s.requireAdmin(s.handleDownloadBackup))
+	mux.HandleFunc("POST /admin/videos/{id}/original/delete", s.requireAdmin(s.handleDeleteOriginal))
+	mux.HandleFunc("POST /admin/originales/delete", s.requireAdmin(s.handleDeleteAllOriginals))
 	mux.HandleFunc("GET /admin/ajustes", s.requireAdmin(s.handleSettingsPage))
 	mux.HandleFunc("POST /admin/ajustes", s.requireAdmin(s.handleSettings))
 
@@ -189,6 +194,7 @@ func (s *Server) RunCleanup(ctx context.Context) {
 		s.tickets.cleanup(s.store.Now())
 		s.susp.cleanup(s.store.Now())
 		s.pending.cleanup(s.store.Now())
+		s.autoBackup()
 		select {
 		case <-ctx.Done():
 			return
