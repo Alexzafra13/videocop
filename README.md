@@ -6,18 +6,20 @@ Un único programa en un solo contenedor de Docker. **Sin archivos de configurac
 
 ## Ponerla en marcha
 
-En un servidor con Docker y un dominio apuntando a él (HTTPS automático incluido):
+En un servidor Ubuntu/Debian con Nginx delante y la plataforma en el puerto 9098:
 
 ```bash
 git clone https://github.com/Alexzafra13/videocop.git
 cd videocop
-echo "DOMINIO=videos.tudominio.com" > .env
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+sed -i 's/"9098:9098"/"127.0.0.1:9098:9098"/' docker-compose.yml
+sudo docker compose up -d --build
 ```
 
-Abre `https://videos.tudominio.com`, elige el nombre de la web y crea tu usuario de administrador. Después, en **Ajustes**, pon tu número de WhatsApp. Ya puedes crear cuentas y subir vídeos.
+Después configura Nginx y el certificado HTTPS siguiendo la [instalación desde cero](docs/instalacion.md#instalación-desde-cero-nginx-delante-plataforma-en-el-9098), abre tu dominio, elige el nombre de la web y crea tu usuario de administrador. En **Ajustes**, pon tu número de WhatsApp. Ya puedes crear cuentas y subir vídeos.
 
-¿Ya tienes Nginx? Arranca solo la plataforma (`docker compose up -d --build`, escucha en el 9098) y reenvía tu dominio a ella: configuración probada en la [guía de instalación](docs/instalacion.md#con-nginx-delante-la-plataforma-en-el-9098).
+¿Sin Nginx? Con Caddy el HTTPS es automático: [ver la alternativa](docs/instalacion.md#sin-nginx-https-automático-con-caddy).
+
+Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build`.
 
 ## Qué tiene
 

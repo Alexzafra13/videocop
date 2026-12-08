@@ -4,81 +4,66 @@
 
 ## Lo que necesitas
 
-- Un servidor con **Docker** y **Docker Compose**: un VPS (Hetzner, OVH, Contabo…), un mini PC o un NAS. 2 núcleos y 2 GB de RAM bastan; más núcleos = conversiones más rápidas.
+- Un servidor con **Ubuntu o Debian**: un VPS (Hetzner, OVH, Contabo…) o un mini PC en casa. 2 núcleos y 2 GB de RAM bastan; más núcleos = conversiones más rápidas.
 - Espacio en disco: cada hora de vídeo en 1080p ocupa unos 4 GB entre las tres calidades, más el original si lo guardas.
-- Un **dominio** (por ejemplo `videos.tudominio.com`) para tener HTTPS.
+- Un **dominio** apuntando a la IP del servidor. Vale uno gratuito de [DuckDNS](https://www.duckdns.org) (`tuweb.duckdns.org`).
+- Los puertos **80 y 443** abiertos hacia el servidor (en el router si está en casa).
 
-## Puesta en marcha paso a paso (servidor con dominio)
+No hay que crear carpetas ni archivos de configuración: todo viene en el proyecto.
 
-Es la opción recomendada: HTTPS automático y gratuito con Caddy, ya preparado en el proyecto.
+En los ejemplos, cambia `videos.tudominio.com` por tu dominio.
 
-**1. Apunta el dominio al servidor.** En el panel de tu proveedor de dominio crea un registro **A** con el nombre (`videos`) y la IP pública del servidor. Puede tardar unos minutos en propagarse.
+## Instalación desde cero (Nginx delante, plataforma en el 9098)
 
-**2. Abre los puertos 80 y 443** en el cortafuegos del servidor (y en el router si está en casa). El 9098 no hace falta abrirlo.
-
-**3. Instala Docker** si no lo tienes (Ubuntu/Debian):
+### 1. Instalar Docker, git y Nginx
 
 ```bash
-curl -fsSL https://get.docker.com | sh
+sudo apt update
+sudo apt install -y git nginx
+curl -fsSL https://get.docker.com | sudo sh
 ```
 
-**4. Descarga la plataforma y pon tu dominio:**
+Si ya tenías alguno, se salta solo. Comprueba Docker con `sudo docker run --rm hello-world` (debe salir «Hello from Docker!»).
+
+### 2. Descargar la plataforma
 
 ```bash
+cd ~
 git clone https://github.com/Alexzafra13/videocop.git
 cd videocop
-echo "DOMINIO=videos.tudominio.com" > .env
 ```
 
-**5. Arranca:**
+Se crea la carpeta `~/videocop` con todo, incluido `docker-compose.yml`.
+
+### 3. Que el 9098 solo se vea desde Nginx
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+sed -i 's/"9098:9098"/"127.0.0.1:9098:9098"/' docker-compose.yml
 ```
 
-La primera vez tarda unos minutos (compila e instala FFmpeg). Caddy pide el certificado solo.
+Así nadie puede entrar desde fuera por el 9098 saltándose Nginx. (Si tu Nginx va en otro contenedor o en otra máquina, sáltate este paso y cierra el 9098 en el cortafuegos o el router.)
 
-**6. Configura la web al momento.** Abre `https://videos.tudominio.com`: aparece el asistente. Pon el nombre de la web (por ejemplo «Mark Content») y crea tu usuario de administrador (contraseña de al menos 10 caracteres). Hazlo nada más arrancar: hasta que lo completes, cualquiera que abra la web vería el asistente.
-
-**7. Ajustes.** En el panel → **Ajustes**, escribe tu **WhatsApp** (para los botones de contacto, renovación y compra) y, si quieres, el mensaje de la pantalla de entrada.
-
-**8. Prueba con una cuenta de prueba** desde el móvil: crea una cuenta, sube un vídeo corto, comprueba que se reproduce, que sale la marca de agua con el teléfono y que un vídeo de «Solo venta» se ve bloqueado con su vista previa.
-
-Ver los registros: `docker compose logs -f`.
-
-### Lista antes de abrir a tus suscriptores
-
-- [ ] La web abre por `https://` con el candado del navegador.
-- [ ] Asistente completado, nombre de la web y WhatsApp puestos en **Ajustes**.
-- [ ] Vídeo de prueba convertido, con vista previa, y visto desde un móvil con una cuenta de prueba.
-- [ ] Copia de seguridad programada (ver abajo) guardada fuera del servidor.
-- [ ] Consentimiento por escrito de quien aparezca en los vídeos y aviso de privacidad (RGPD) para los datos de tus suscriptores.
-
-## Otras formas de instalarla
-
-Elige **una**: Caddy (arriba) o tu propio Nginx (abajo). No las dos a la vez, porque las dos quieren los puertos 80 y 443.
-
-### En tu red local, sin dominio
+### 4. Arrancar
 
 ```bash
-git clone https://github.com/Alexzafra13/videocop.git
-cd videocop
-docker compose up -d --build
+sudo docker compose up -d --build
 ```
 
-Abre **`http://IP-del-servidor:9098`**. Sirve para probar o para uso en casa; para que entren desde fuera usa HTTPS (sin él, las contraseñas viajan sin cifrar, el portapapeles no se puede vaciar al hacer capturas y la web no se puede instalar como app).
-
-### Con Nginx delante (la plataforma en el 9098)
-
-Si ya tienes **Nginx** en el servidor (o Nginx Proxy Manager, Traefik…), arranca solo la plataforma, que escucha en el **9098**:
+La primera vez tarda unos minutos (compila e instala FFmpeg). Comprueba que está en marcha:
 
 ```bash
-docker compose up -d --build
+sudo docker compose ps
+curl -I http://127.0.0.1:9098      # debe responder «303» (te manda al asistente)
 ```
 
-y crea en Nginx un sitio para tu dominio que reenvíe al 9098. Por ejemplo `/etc/nginx/sites-available/videocop` (cambia `videos.tudominio.com` por tu dominio, también vale uno gratuito de DuckDNS):
+Arranca sola cada vez que se reinicia el servidor.
 
-```nginx
+### 5. Configurar Nginx
+
+Copia el bloque entero, cambiando el dominio:
+
+```bash
+sudo tee /etc/nginx/sites-available/videocop > /dev/null <<'EOF'
 server {
     listen 80;
     server_name videos.tudominio.com;
@@ -97,36 +82,73 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
-```
-
-Actívalo y recarga:
-
-```bash
+EOF
 sudo ln -s /etc/nginx/sites-available/videocop /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-**Añade HTTPS** (gratis, también con DuckDNS; necesita el puerto 80 abierto):
+`nginx -t` debe decir «syntax is ok» y «test is successful».
+
+### 6. Asistente inicial (hazlo nada más arrancar)
+
+Abre `http://videos.tudominio.com`. Pon el nombre de la web y crea tu usuario de administrador (contraseña de 10 caracteres o más). Hasta que lo completes, cualquiera que abra la web vería el asistente.
+
+Después, en el panel → **Ajustes**, escribe tu **WhatsApp** (para los botones de contacto, renovación y compra) y, si quieres, el mensaje de la pantalla de entrada.
+
+### 7. HTTPS gratis
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d videos.tudominio.com --redirect
 ```
 
-Certbot añade el certificado a ese mismo archivo, redirige `http://` a `https://` y lo renueva solo. La plataforma detecta el HTTPS de Nginx por su cuenta y activa las cookies seguras: no hay que tocar nada en ella.
+Certbot añade el certificado al archivo de Nginx, redirige `http://` a `https://` y lo renueva solo. La plataforma detecta el HTTPS por su cuenta: no hay que tocar nada en ella.
 
-Notas:
+Hazlo siempre: sin HTTPS las contraseñas viajan sin cifrar, el portapapeles no se puede vaciar al hacer capturas y la web no se puede instalar como app.
 
-- **Cierra el 9098 hacia Internet**: que solo se entre por Nginx. Si Nginx está instalado en el propio servidor (no en Docker), cambia en `docker-compose.yml` la línea de puertos a `"127.0.0.1:9098:9098"` y vuelve a arrancar. Si Nginx va en otro contenedor o en otra máquina, deja el puerto como está y ciérralo en el cortafuegos o el router.
-- Si Nginx escucha en un puerto distinto del 80/443, la configuración de arriba ya lo tiene en cuenta (`Host $http_host` conserva el puerto).
-- Con DuckDNS, tu IP de casa puede cambiar: deja configurada la actualización automática que explica duckdns.org (en el router o con su script).
+### 8. Prueba antes de abrir
 
-### Cloudflare Tunnel (servidor en casa, sin abrir puertos)
+- [ ] La web abre por `https://` con el candado del navegador.
+- [ ] Nombre de la web y WhatsApp puestos en **Ajustes**.
+- [ ] Un vídeo corto subido, convertido y con vista previa.
+- [ ] Visto desde un móvil con una cuenta de prueba: se reproduce, lleva la marca de agua con el teléfono, y un vídeo de «Solo venta» sale bloqueado con su vista previa.
+- [ ] Copia de seguridad programada (ver abajo) guardada fuera del servidor.
+- [ ] Consentimiento por escrito de quien aparezca en los vídeos y aviso de privacidad (RGPD) para los datos de tus suscriptores.
+
+### Si algo falla
+
+- **Error 502** al abrir la web: la plataforma no está en marcha. Mira `sudo docker compose ps` y `sudo docker compose logs -f` (desde `~/videocop`).
+- **No carga desde fuera**: el dominio no apunta a tu IP actual (con DuckDNS, deja activa la actualización automática de la IP en el router o con su script) o los puertos 80/443 están cerrados.
+- **«Origen no permitido» al entrar**: actualiza la plataforma (ver «Actualizar»); las versiones antiguas no aceptaban algunos proxies.
+- **La subida se corta**: falta `client_max_body_size 0;` en el archivo de Nginx.
+
+## Otras formas de instalarla
+
+### Sin Nginx: HTTPS automático con Caddy
+
+Si el servidor no tiene ya un Nginx, el proyecto trae Caddy preparado (certificado incluido). Haz los pasos 1 y 2 de arriba (sin instalar `nginx`) y:
+
+```bash
+echo "DOMINIO=videos.tudominio.com" > .env
+sudo docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+Abre `https://videos.tudominio.com` y sigue desde el paso 6. Para actualizar, usa la misma orden en lugar de la del apartado «Actualizar». No combines Caddy y Nginx: los dos quieren los puertos 80 y 443.
+
+### En tu red local, solo para probar
+
+Pasos 1, 2 y 4 (sin el 3) y abre `http://IP-del-servidor:9098`.
+
+### Nginx Proxy Manager, Traefik u otro proxy
+
+Arranca la plataforma (pasos 1, 2 y 4) y crea un proxy de tu dominio a `http://IP-del-servidor:9098` **sin límite de tamaño de subida** y con tiempos de espera largos. La plataforma detecta sola el HTTPS del proxy.
+
+### Cloudflare Tunnel
 
 Crea un túnel que apunte a `http://localhost:9098`. Dos cosas a tener en cuenta:
 
 - El plan gratuito corta las **subidas de más de 100 MB**: sube los vídeos desde tu red local por `http://IP:9098`.
-- Las condiciones de Cloudflare limitan servir **mucho vídeo** por su red en los planes gratuitos. Para una web de vídeo con tráfico es más seguro un VPS con la opción de Caddy de arriba.
+- Las condiciones de Cloudflare limitan servir **mucho vídeo** por su red en los planes gratuitos. Para una web de vídeo con tráfico es más seguro un servidor con Nginx o Caddy.
 
 ## Copias de seguridad
 
@@ -138,42 +160,78 @@ Todo está en el volumen de Docker `datos` (`/data` dentro del contenedor):
 /data/originals/         archivos originales
 ```
 
-**Importante:** sin `plataforma.db` los vídeos convertidos no se pueden descifrar. Copia siempre la base de datos junto con los vídeos:
+**Importante:** sin `plataforma.db` los vídeos convertidos no se pueden descifrar. Guarda siempre la base de datos junto con los vídeos.
+
+### Copia automática cada noche
+
+Crea el script una vez (copia el bloque entero):
 
 ```bash
-docker compose exec videocop plataforma backup /data/copia.db
-docker run --rm -v videocop_datos:/data -v "$PWD":/backup alpine \
-  tar czf /backup/copia-$(date +%F).tar.gz -C /data copia.db videos originals
+mkdir -p ~/copias
+cat > ~/copia-videocop.sh <<EOF
+#!/bin/sh
+# Copia de la base de datos (cuentas, compras, claves) cada noche; se guardan 14 días.
+cd $HOME/videocop || exit 1
+docker compose exec -T videocop plataforma backup /data/copia.db
+docker run --rm -v videocop_datos:/data -v $HOME/copias:/backup alpine \\
+  sh -c 'cp /data/copia.db /backup/plataforma-\$(date +%F).db'
+find $HOME/copias -name 'plataforma-*.db' -mtime +14 -delete
+EOF
+chmod +x ~/copia-videocop.sh
+(sudo crontab -l 2>/dev/null; echo "30 4 * * * $HOME/copia-videocop.sh") | sudo crontab -
 ```
 
-El volumen se llama `<carpeta>_datos`; compruébalo con `docker volume ls`. Guarda la copia fuera del servidor.
+Pruébalo con `sudo ~/copia-videocop.sh` y mira que aparece un archivo en `~/copias`.
 
-Para hacerla cada noche, guarda esas dos órdenes en un script (por ejemplo `/root/copia-videocop.sh`, ejecutándolo desde la carpeta `videocop`) y añádelo con `crontab -e`:
+### Copia de los vídeos
 
+Los vídeos ocupan mucho y no cambian, así que basta copiarlos de vez en cuando (y tras subir vídeos nuevos) a otro disco o a otro sitio:
+
+```bash
+cd ~/videocop
+sudo docker compose exec videocop plataforma backup /data/copia.db
+sudo docker run --rm -v videocop_datos:/data -v ~/copias:/backup alpine \
+  tar czf /backup/completa-$(date +%F).tar.gz -C /data copia.db videos originals
 ```
-30 4 * * * cd /root/videocop && sh /root/copia-videocop.sh
-```
+
+Lleva `~/copias` fuera del servidor (otro ordenador, un disco externo, almacenamiento en la nube): una copia en el mismo disco no sirve si el disco falla.
+
+El volumen se llama `<carpeta>_datos` (`videocop_datos` si clonaste en `videocop`); compruébalo con `sudo docker volume ls`.
 
 ## Actualizar
 
 ```bash
-cd videocop
+cd ~/videocop
 git pull
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+sudo docker compose up -d --build
 ```
 
-(Si instalaste sin Caddy, basta `docker compose up -d --build`.)
+(Con Caddy: `sudo docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build`.)
+
+Si `git pull` se queja de que `docker-compose.yml` tiene cambios (el del paso 3), guárdalos, actualiza y vuelve a aplicarlos:
+
+```bash
+git stash && git pull && git stash pop
+```
 
 Los datos se conservan y la base de datos se actualiza sola si hace falta. Si se estaba convirtiendo un vídeo, la conversión se reanuda al arrancar.
 
 ## Órdenes útiles
 
 ```bash
+cd ~/videocop
+
+# Ver qué está pasando
+sudo docker compose logs -f
+
+# Reiniciar
+sudo docker compose restart
+
 # Has olvidado tu contraseña de administrador: genera una nueva
-docker compose exec videocop plataforma reset-admin TU_USUARIO
+sudo docker compose exec videocop plataforma reset-admin TU_USUARIO
 
 # Copia de la base de datos con el servidor en marcha
-docker compose exec videocop plataforma backup /data/copia.db
+sudo docker compose exec videocop plataforma backup /data/copia.db
 ```
 
 ## Opciones avanzadas (no hacen falta)
