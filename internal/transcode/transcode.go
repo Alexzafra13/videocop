@@ -98,6 +98,9 @@ func (w *Worker) Start(ctx context.Context) {
 	// Vistas previas que faltan (vídeos de antes de esta función o generación interrumpida).
 	if ready, err := w.store.ListVideos(true, true); err == nil {
 		for _, v := range ready {
+			if v.IsAlbum() {
+				continue // las galerías hacen su portada al subir las fotos
+			}
 			if !v.PreviewReady && v.PreviewLen > 0 {
 				w.RequestPreview(v.ID)
 			}

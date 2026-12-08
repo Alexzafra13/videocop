@@ -37,7 +37,19 @@ type Video struct {
 	PreviewReady bool
 
 	Tags []string // etiquetas, en minúsculas
+
+	Kind   string // KindVideo o KindPhotos
+	Photos int    // número de fotos (galerías)
 }
+
+// Tipos de contenido.
+const (
+	KindVideo  = ""
+	KindPhotos = "photos" // galería de fotos
+)
+
+// IsAlbum indica si es una galería de fotos en vez de un vídeo.
+func (v *Video) IsAlbum() bool { return v.Kind == KindPhotos }
 
 // Modos de acceso a un vídeo.
 const (
@@ -79,7 +91,8 @@ func (v *Video) PreviewAt() (start, length float64) {
 	return start, length
 }
 
-const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready, tags`
+const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready, tags, kind,
+	(SELECT COUNT(*) FROM photos WHERE photos.album_id = videos.id)`
 
 func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 	var v Video
@@ -87,7 +100,7 @@ func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 	var pready int
 	var tags string
 	err := row.Scan(&v.ID, &v.Title, &v.Description, &v.Status, &v.Progress, &v.Duration, &v.Error, &v.Key, &v.SourceName, &created,
-		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready, &tags)
+		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready, &tags, &v.Kind, &v.Photos)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -116,6 +129,20 @@ func (s *Store) CreateVideo(id, title, description, sourceName string) (*Video, 
 	return s.GetVideo(id)
 }
 
+// CreateAlbum registra una galería de fotos, publicada y sin vista previa.
+func (s *Store) CreateAlbum(id, title, description string) (*Video, error) {
+	key := make([]byte, 16)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	_, err := s.db.Exec(`INSERT INTO videos (id, title, description, status, enc_key, created_at, kind, preview_len) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+		id, title, description, StatusReady, key, unix(s.now()), KindPhotos)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetVideo(id)
+}
+
 func (s *Store) GetVideo(id string) (*Video, error) {
 	return scanVideo(s.db.QueryRow(`SELECT `+videoCols+` FROM videos WHERE id = ?`, id))
 }
@@ -125,7 +152,8 @@ func (s *Store) ListVideos(readyOnly, oldestFirst bool) ([]*Video, error) {
 	q := `SELECT ` + videoCols + ` FROM videos`
 	var args []any
 	if readyOnly {
-		q += ` WHERE status = ?`
+		// Las galerías sin fotos no se publican.
+		q += ` WHERE status = ? AND (kind <> 'photos' OR EXISTS (SELECT 1 FROM photos WHERE photos.album_id = videos.id))`
 		args = append(args, StatusReady)
 	}
 	if oldestFirst {

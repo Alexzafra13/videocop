@@ -91,9 +91,19 @@ CREATE TABLE IF NOT EXISTS videos (
 	preview_start REAL NOT NULL DEFAULT -1,
 	preview_len  REAL NOT NULL DEFAULT 8,
 	preview_ready INTEGER NOT NULL DEFAULT 0,
-	tags         TEXT NOT NULL DEFAULT ''
+	tags         TEXT NOT NULL DEFAULT '',
+	kind         TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS videos_created ON videos(created_at);
+CREATE TABLE IF NOT EXISTS photos (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	album_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	pos        INTEGER NOT NULL DEFAULT 0,
+	width      INTEGER NOT NULL DEFAULT 0,
+	height     INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS photos_album ON photos(album_id, pos);
 CREATE TABLE IF NOT EXISTS purchases (
 	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	video_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
@@ -172,6 +182,7 @@ func (s *Store) migrate() error {
 		{"videos", "preview_len", "REAL NOT NULL DEFAULT 8"},
 		{"videos", "preview_ready", "INTEGER NOT NULL DEFAULT 0"},
 		{"videos", "tags", "TEXT NOT NULL DEFAULT ''"},
+		{"videos", "kind", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if err := s.addColumn(c[0], c[1], c[2]); err != nil {
 			return err

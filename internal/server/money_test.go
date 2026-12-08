@@ -79,7 +79,7 @@ func TestViewsCounted(t *testing.T) {
 	}
 	b, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	if !strings.Contains(string(b), "Vídeos más vistos") {
+	if !strings.Contains(string(b), "Lo más visto") {
 		t.Fatal("faltan las estadísticas")
 	}
 }

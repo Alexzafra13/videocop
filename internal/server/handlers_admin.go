@@ -549,9 +549,20 @@ func (s *Server) handleEditVideoPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	var photos []store.Photo
+	if v.IsAlbum() {
+		if photos, err = s.store.Photos(v.ID); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	notice := editNotices[r.URL.Query().Get("ok")]
+	if notice == "" {
+		notice = albumNotices[r.URL.Query().Get("ok")]
+	}
 	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{
 		"Video": v, "Collabs": opts, "AllTags": popularTags(all, 0), "TagList": strings.Join(v.Tags, ", "), "Consents": docs, "ConsentKinds": consentKinds,
-		"Notice": editNotices[r.URL.Query().Get("ok")],
+		"Notice": notice, "Photos": photos,
 	})
 }
 
@@ -625,6 +636,10 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
+	}
+	if v.IsAlbum() {
+		redirect(w, r, "/admin?ok=guardado#videos")
+		return
 	}
 	if pstart != v.PreviewStart || plen != v.PreviewLen || (!v.PreviewReady && plen > 0) {
 		if err := s.store.SetPreview(v.ID, pstart, plen); err != nil {

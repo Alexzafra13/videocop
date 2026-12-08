@@ -104,7 +104,9 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	owned := !sess.User.IsAdmin && s.store.HasPurchase(sess.User.ID, v.ID)
 	collab := sess.User.IsCollab() && s.store.IsCollaborator(sess.User.ID, v.ID)
 	if s.canWatch(sess.User, v, owned, collab) {
-		data["Ticket"], data["TicketMask"] = s.tickets.issue(sess.TokenHash, v.ID, s.store.Now())
+		if !v.IsAlbum() {
+			data["Ticket"], data["TicketMask"] = s.tickets.issue(sess.TokenHash, v.ID, s.store.Now())
+		}
 		data["Owned"] = owned
 		data["Collab"] = collab
 		s.countView(sess.User, v, collab)
@@ -116,6 +118,18 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
+	if v.IsAlbum() {
+		if data["Locked"] == nil {
+			photos, err := s.store.Photos(v.ID)
+			if err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			data["Photos"] = photos
+		}
+		s.render(w, r, "album.html", http.StatusOK, data)
+		return
+	}
 	s.render(w, r, "player.html", http.StatusOK, data)
 }
 

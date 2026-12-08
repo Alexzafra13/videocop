@@ -124,7 +124,7 @@
           <a class="vcard" href="/v/{{.ID}}">
             <div class="thumb">
               <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
-              <span class="badge-time">{{duracion .Duration}}</span>
+              {{template "badgetime" .}}
               {{template "lockbadge" .}}
             </div>
             <div class="vcard-body">

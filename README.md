@@ -28,6 +28,8 @@ Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build
 - Reproductor propio: doble toque a los lados para saltar 10 s, calidad automática o elegida, pantalla completa que gira sola, y sigue donde lo dejaron.
 - Se instala como una app («Añadir a pantalla de inicio») y se abre sin la barra del navegador.
 - Aviso automático cuando les quedan 7 días o menos, con el mensaje de WhatsApp ya escrito.
+- **Galerías de fotos** con visor a pantalla completa, y **buscador** con etiquetas.
+- Aviso de mayoría de edad (se recuerda una vez aceptado) y páginas de condiciones y privacidad.
 - Vídeos con candado y **vista previa** de unos segundos para lo que aún no tienen, con botón **Comprar** o **Suscribirse** por WhatsApp.
 
 **Para ti**
@@ -37,6 +39,10 @@ Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build
 - **Venta de vídeos sueltos**: cada vídeo puede estar en la suscripción, solo a la venta o en ambas, con su precio. Das acceso a lo comprado desde la cuenta del cliente; también hay cuentas de solo compras.
 - **Vistas previas** automáticas, o eligiendo tú el momento y la duración.
 - **Cuentas de colaborador** para quien hace vídeos contigo: solo ven sus propios vídeos, completos, y, en su panel, cuántas veces se han comprado, lo que les corresponde según su porcentaje y los suscriptores activos (con los nombres ocultos en parte, si quieres).
+- **Ingresos**: precios de cada tarifa, cobros anotados solos al crear o renovar, ventas, resumen de 12 meses, parte de los colaboradores y exportación a Excel. Estadísticas de vistas de cada vídeo.
+- **Liquidaciones con colaboradores**: lo que les corresponde, lo pagado y lo pendiente, con su historial y su Excel.
+- **Consentimientos** (DNI, contratos) guardados en privado en cada vídeo, y aviso de los que no tienen.
+- **Verificación en dos pasos** para tu cuenta, con códigos de recuperación.
 - Subida de vídeos con barra de progreso; se convierten solos a varias calidades.
 - Miniaturas en HD y siempre en 16:9: los vídeos grabados en vertical se ven enteros sobre un fondo desenfocado, como en las webs de vídeos.
 

@@ -1,12 +1,12 @@
-{{define "title"}}Editar vídeo · {{.Site}}{{end}}
+{{define "title"}}Editar {{if .Video.IsAlbum}}galería{{else}}vídeo{{end}} · {{.Site}}{{end}}
 {{define "header"}}{{template "adminheader" .}}{{end}}
 {{define "bodyclass"}}admin-page{{end}}
 {{define "content"}}
 <main class="wrap page narrow">
   <a class="back" href="/admin#videos"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver al panel</a>
-  <h1>Editar vídeo</h1>
+  <h1>Editar {{if .Video.IsAlbum}}galería{{else}}vídeo{{end}}</h1>
   {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
-  {{if .Video.Ready}}<div class="edit-thumb"><img src="/thumb/{{.Video.ID}}" alt=""></div>{{end}}
+  {{if .Video.Ready}}{{if or (not .Video.IsAlbum) .Photos}}<div class="edit-thumb"><img src="/thumb/{{.Video.ID}}" alt=""></div>{{end}}{{end}}
   <form method="post" action="/admin/videos/{{.Video.ID}}" class="stack">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="field">
@@ -39,6 +39,7 @@
       <span class="hint">Solo se usa en «Solo venta» y «Ambos». El pago se acuerda por WhatsApp; después le das acceso desde su cuenta en el panel (⋯ → Vídeos comprados).</span>
     </div>
 
+{{if not .Video.IsAlbum}}
     <fieldset class="field">
       <legend>Vista previa</legend>
       {{if .Video.PreviewReady}}<div class="edit-preview"><video src="/preview/{{.Video.ID}}" autoplay muted loop playsinline controls controlslist="nodownload"></video></div>
@@ -58,6 +59,7 @@
       </div>
       <span class="hint">La ven quienes aún no tienen acceso a este vídeo, como escaparate. Vacío = se elige sola (hacia el 15 % del vídeo). Sale sin sonido y en calidad media.</span>
     </fieldset>
+    {{end}}
 
     <fieldset class="field">
       <legend>Colaboradores</legend>
@@ -73,12 +75,40 @@
       {{if .Collabs}}<span class="hint">Quien marques verá este vídeo completo y sus ventas en su panel. El porcentaje es la parte de cada venta suelta que le corresponde.</span>{{end}}
     </fieldset>
 
-    <p class="hint">Archivo original: {{.Video.SourceName}} · Subido el {{fechaHora .Video.CreatedAt}}</p>
+    <p class="hint">{{if .Video.IsAlbum}}Creada el {{fechaHora .Video.CreatedAt}} · {{len .Photos}} fotos{{else}}Archivo original: {{.Video.SourceName}} · Subido el {{fechaHora .Video.CreatedAt}}{{end}}</p>
     <div class="row">
       <button type="submit" class="btn btn-primary">Guardar</button>
-      {{if .Video.Ready}}<a class="btn" href="/v/{{.Video.ID}}">Ver vídeo</a>{{end}}
+      {{if .Video.Ready}}<a class="btn" href="/v/{{.Video.ID}}">{{if .Video.IsAlbum}}Ver galería{{else}}Ver vídeo{{end}}</a>{{end}}
     </div>
   </form>
+
+  {{if .Video.IsAlbum}}
+  <section class="card stack" id="fotos">
+    <h2 class="card-title"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Fotos <span class="count">{{len .Photos}}</span></h2>
+    {{if .Photos}}
+    <ul class="photo-admin" role="list">
+      {{range $i, $p := .Photos}}
+      <li>
+        <img src="/foto/{{$.Video.ID}}/{{$p.ID}}/mini" alt="Foto {{$i}}" loading="lazy" draggable="false">
+        {{if eq $i 0}}<span class="photo-cover-tag">Portada</span>{{end}}
+        <div class="photo-tools">
+          {{if $i}}<form method="post" action="/admin/photos/{{$p.ID}}/cover" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="icon-btn icon-btn-sm" aria-label="Usar de portada" title="Usar de portada"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg></button></form>{{end}}
+          <form method="post" action="/admin/photos/{{$p.ID}}/delete" class="inline" data-confirm="¿Eliminar esta foto?"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="icon-btn icon-btn-sm icon-btn-danger" aria-label="Eliminar foto" title="Eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></form>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}<p class="muted small">La galería no tiene fotos: no se mostrará hasta que añadas alguna.</p>{{end}}
+    <form method="post" action="/admin/videos/{{.Video.ID}}/photos" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field">
+        <label for="mf">Añadir fotos</label>
+        <input id="mf" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
+      </div>
+      <div><button type="submit" class="btn">Subir fotos</button></div>
+    </form>
+  </section>
+  {{end}}
 
   <section class="card stack consents" id="consentimientos">
     <h2 class="card-title"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Consentimientos</h2>

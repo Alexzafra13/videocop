@@ -185,14 +185,16 @@ Pruébalo con `sudo ~/copia-videocop.sh` y mira que aparece un archivo en `~/cop
 
 ### Copia de los vídeos
 
-Los vídeos ocupan mucho y no cambian, así que basta copiarlos de vez en cuando (y tras subir vídeos nuevos) a otro disco o a otro sitio:
+Los vídeos y las fotos (en `videos`) ocupan mucho y no cambian, así que basta copiarlos de vez en cuando (y tras subir vídeos nuevos) a otro disco o a otro sitio:
 
 ```bash
 cd ~/videocop
 sudo docker compose exec videocop plataforma backup /data/copia.db
 sudo docker run --rm -v videocop_datos:/data -v ~/copias:/backup alpine \
-  tar czf /backup/completa-$(date +%F).tar.gz -C /data copia.db videos originals
+  tar czf /backup/completa-$(date +%F).tar.gz -C /data copia.db videos originals consentimientos
 ```
+
+`consentimientos` guarda los DNI y contratos que subes en cada vídeo: trata esa copia con cuidado.
 
 Lleva `~/copias` fuera del servidor (otro ordenador, un disco externo, almacenamiento en la nube): una copia en el mismo disco no sirve si el disco falla.
 
@@ -227,7 +229,8 @@ sudo docker compose logs -f
 # Reiniciar
 sudo docker compose restart
 
-# Has olvidado tu contraseña de administrador: genera una nueva
+# Has olvidado tu contraseña de administrador (o perdido el móvil de la
+# verificación en dos pasos): genera una nueva y desactiva la verificación
 sudo docker compose exec videocop plataforma reset-admin TU_USUARIO
 
 # Copia de la base de datos con el servidor en marcha

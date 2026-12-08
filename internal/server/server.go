@@ -38,6 +38,7 @@ type Server struct {
 	tickets     *ticketStore
 	pending     *pendingLogins
 	susp        *suspicion
+	photoMu     sync.Mutex // procesa las fotos de una en una (memoria)
 
 	// Ajustes editables desde el panel (se guardan en la base de datos).
 	siteName atomic.Value // string
@@ -116,6 +117,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /key/{id}", s.requireMedia(s.handleKey))
 	mux.HandleFunc("GET /thumb/{id}", s.requireMedia(s.handleThumb))
 	mux.HandleFunc("GET /preview/{id}", s.requireMedia(s.handlePreview))
+	mux.HandleFunc("GET /foto/{id}/{pid}", s.requireMedia(s.handlePhoto))
+	mux.HandleFunc("GET /foto/{id}/{pid}/{size}", s.requireMedia(s.handlePhoto))
 
 	// Colaboradores
 	mux.HandleFunc("GET /colaborador", s.requireCollab(s.handleCollabPanel))
@@ -138,6 +141,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/videos", s.requireAdminUpload(s.handleUpload))
 	mux.HandleFunc("GET /admin/videos/{id}", s.requireAdmin(s.handleEditVideoPage))
 	mux.HandleFunc("POST /admin/videos/{id}", s.requireAdmin(s.handleEditVideo))
+	mux.HandleFunc("POST /admin/albums", s.requireAdminUpload(s.handleCreateAlbum))
+	mux.HandleFunc("POST /admin/videos/{id}/photos", s.requireAdminUpload(s.handleAddPhotos))
+	mux.HandleFunc("POST /admin/photos/{pid}/delete", s.requireAdmin(s.handleDeletePhoto))
+	mux.HandleFunc("POST /admin/photos/{pid}/cover", s.requireAdmin(s.handlePhotoCover))
 	mux.HandleFunc("POST /admin/videos/{id}/retry", s.requireAdmin(s.handleRetryVideo))
 	mux.HandleFunc("POST /admin/videos/{id}/delete", s.requireAdmin(s.handleDeleteVideo))
 	mux.HandleFunc("POST /admin/videos/{id}/consents", s.requireAdminUpload(s.handleAddConsent))

@@ -31,7 +31,8 @@
 {{end}}
 
 {{define "brand"}}<picture class="brand-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
-{{define "lockbadge"}}{{if .Locked}}<span class="badge-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>{{if .ForSale}}{{precio .PriceCents}}{{else}}Suscripción{{end}}</span>{{else if .Collab}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Tu vídeo</span>{{else if .Owned}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Comprado</span>{{end}}{{end}}
+{{define "badgetime"}}{{if .IsAlbum}}<span class="badge-time"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>{{.Photos}}</span>{{else}}<span class="badge-time">{{duracion .Duration}}</span>{{end}}{{end}}
+{{define "lockbadge"}}{{if .Locked}}<span class="badge-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>{{if .ForSale}}{{precio .PriceCents}}{{else}}Suscripción{{end}}</span>{{else if .Collab}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Tuyo</span>{{else if .Owned}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Comprado</span>{{end}}{{end}}
 {{define "authlogo"}}<picture class="auth-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
 
 {{define "wa-icon"}}<svg class="i" aria-hidden="true"><use href="#i-wa"/></svg>{{end}}
@@ -158,6 +159,9 @@
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m4.5 17.5 5-5 4 4 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-euro" viewBox="0 0 24 24"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5M4 10h9M4 14h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>{{end}}

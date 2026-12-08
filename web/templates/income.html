@@ -96,14 +96,14 @@
   <section class="section" id="estadisticas">
     <div class="section-bar">
       <div>
-        <h2>Vídeos más vistos</h2>
-        <p class="muted small">Una vista es una cuenta que abre el vídeo un día (no cuentan tú ni los colaboradores en sus vídeos).</p>
+        <h2>Lo más visto</h2>
+        <p class="muted small">Una vista es una cuenta que abre un vídeo o una galería un día (no cuentan tú ni los colaboradores en su contenido).</p>
       </div>
     </div>
     {{if .Stats}}
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Vídeo</th><th class="num">Últimos 30 días</th><th class="num">Total</th><th class="num">Personas</th></tr></thead>
+        <thead><tr><th>Contenido</th><th class="num">Últimos 30 días</th><th class="num">Total</th><th class="num">Personas</th></tr></thead>
         <tbody>
           {{range .Stats}}<tr><td><a href="/admin/videos/{{.ID}}">{{.Title}}</a></td><td class="num strong">{{.Recent}}</td><td class="num">{{.Views}}</td><td class="num">{{.People}}</td></tr>{{end}}
         </tbody>

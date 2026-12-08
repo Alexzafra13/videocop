@@ -96,7 +96,7 @@ func (w *Worker) RequestThumb(id string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		v, err := w.store.GetVideo(id)
-		if err != nil || !v.Ready() {
+		if err != nil || !v.Ready() || v.IsAlbum() {
 			return
 		}
 		local, cleanup, err := w.localPlaylist(v)

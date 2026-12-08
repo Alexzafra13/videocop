@@ -200,7 +200,34 @@
 
   <section id="videos" class="section">
     <div class="section-bar">
-      <h2>Vídeos</h2>
+      <h2>Contenido</h2>
+      <div class="row">
+      <details class="sheet sheet-form">
+        <summary class="btn"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Nueva galería</summary>
+        <div class="sheet-panel" role="dialog" aria-label="Nueva galería de fotos">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <h2 class="sheet-title">Nueva galería de fotos</h2>
+          <form method="post" action="/admin/albums" enctype="multipart/form-data" class="stack">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="field">
+              <label for="at">Título</label>
+              <input id="at" name="title" type="text" maxlength="200" required placeholder="por ejemplo: Sesión en la playa">
+            </div>
+            <div class="field">
+              <label for="ad">Descripción <span class="opt-label">opcional</span></label>
+              <textarea id="ad" name="description" rows="2" maxlength="5000"></textarea>
+            </div>
+            <label class="drop" for="af">
+              <svg class="i" aria-hidden="true"><use href="#i-image"/></svg>
+              <span class="drop-title">Elige las fotos</span>
+              <span class="drop-name hint">JPEG, PNG o WebP · puedes elegir varias</span>
+              <input id="af" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
+            </label>
+            <p class="hint">Se guardan sin datos de ubicación ni de la cámara, a 2048 px como máximo. Después podrás poner el acceso, el precio y los colaboradores.</p>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Crear galería</button>
+          </form>
+        </div>
+      </details>
       <details class="sheet sheet-form" id="upload-box">
         <summary class="btn"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Subir vídeo</summary>
         <div class="sheet-panel" role="dialog" aria-label="Subir vídeo">
@@ -232,6 +259,7 @@
           </form>
         </div>
       </details>
+      </div>
     </div>
 
     {{if .Videos}}
@@ -242,7 +270,7 @@
         <div class="acc-main">
           <div class="acc-name">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
           <div class="acc-sub">
-            {{if eq .Status "ready"}}<span>{{duracion .Duration}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>{{with index $.Views .ID}}<span class="sep" aria-hidden="true">·</span><span>{{.Views}} {{if eq .Views 1}}vista{{else}}vistas{{end}}</span>{{end}}
+            {{if eq .Status "ready"}}<span>{{if .IsAlbum}}Galería · {{.Photos}} {{if eq .Photos 1}}foto{{else}}fotos{{end}}{{else}}{{duracion .Duration}}{{end}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>{{with index $.Views .ID}}<span class="sep" aria-hidden="true">·</span><span>{{.Views}} {{if eq .Views 1}}vista{{else}}vistas{{end}}</span>{{end}}
               {{if not (index $.DocCounts .ID)}}<a class="tag tag-warn" href="/admin/videos/{{.ID}}#consentimientos" title="Sin documentos de consentimiento">Sin consentimiento</a>{{end}}
               {{if eq .Access "buy"}}<span class="tag tag-buy">Venta · {{precio .PriceCents}}</span>{{else if eq .Access "both"}}<span class="tag tag-buy">Suscripción + venta · {{precio .PriceCents}}</span>{{end}}
             {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>

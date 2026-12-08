@@ -49,6 +49,13 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 | `GET/POST /admin/colaboradores`, `POST /admin/colaboradores/opciones`, `POST /admin/users/{id}/videos` | Admin | Colaboradores, privacidad y sus vídeos |
 | `GET /colaborador` | Colaborador | Sus vídeos, ventas y suscriptores |
 | `GET /admin/cuenta`, `POST /admin/cuenta/usuario\|clave\|sesiones` | Admin | Tu cuenta: usuario, contraseña y sesiones |
+| `GET/POST /admin/cuenta/2fa`, `POST /admin/cuenta/2fa/activar\|desactivar`, `GET/POST /login/codigo` | Admin | Verificación en dos pasos (TOTP) |
+| `POST /edad`, `GET /legal/{doc}` | Todos | Aviso +18 (cookie `mayor`, 1 año) y textos legales |
+| `POST /admin/videos/{id}/consents`, `GET /admin/consents/{cid}`, `POST /admin/consents/{cid}/delete` | Admin | Consentimientos (en `DATA_DIR/consentimientos`) |
+| `GET/POST /admin/ingresos`, `GET /admin/ingresos.csv`, `POST /admin/ingresos/precios\|{pid}/delete` | Admin | Ingresos, precios y estadísticas |
+| `POST /admin/users/{id}/payouts`, `POST /admin/payouts/{pid}/delete`, `GET /admin/users/{id}/ventas.csv`, `GET /colaborador/ventas.csv` | Admin / colaborador | Liquidaciones |
+| `POST /admin/albums`, `POST /admin/videos/{id}/photos`, `POST /admin/photos/{pid}/delete\|cover` | Admin | Galerías de fotos |
+| `GET /foto/{id}/{pid}[/mini]` | Con acceso | Foto (o miniatura) de una galería |
 | `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
 | `GET /manifest.webmanifest`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png` | Todos | Modo app; el icono se dibuja al arrancar |
 
@@ -75,6 +82,13 @@ La protección del navegador está en `web/static/protect.js` (solo se carga par
 - Tabla `video_collaborators (video_id, user_id, share)`: `share` es el porcentaje de cada venta suelta. `canWatch` deja ver el vídeo completo a sus colaboradores, y `visibleTo`/`mayList` esconden a un colaborador los vídeos que no son suyos (galería, «Más vídeos», página, miniatura y vista previa).
 - `purchases.price_cents` guarda el precio al comprar; `SalesOf` usa el actual si es 0 (compras antiguas).
 - El panel (`collab.go`) oculta los nombres con `maskName` salvo el ajuste `collab_names = 1`.
+
+## Galerías, etiquetas, ingresos y vistas
+
+- Una galería es una fila de `videos` con `kind = 'photos'` (`IsAlbum`), publicada al crearse y sin vista previa: reutiliza acceso, precio, compras, colaboradores, etiquetas, consentimientos y vistas. Las fotos están en la tabla `photos` y en `videos/{id}/photos/{pid}.jpg` (+ `_t.jpg`). `transcode/photos.go` las decodifica en Go (JPEG, PNG, WebP, GIF), aplica la orientación EXIF, las reduce y las vuelve a codificar (sin EXIF), y hace la portada 16:9. `ListVideos(true, …)` no devuelve galerías sin fotos.
+- `videos.tags`: lista separada por comas, normalizada en `parseTags`. La búsqueda (`filterVideos`) ignora tildes y mayúsculas.
+- `payments` (cobros: suscripciones y manuales), `payouts` (pagos a colaboradores), `views (video_id, user_id, day)`: una vista por cuenta y día; `countView` no cuenta al administrador ni a los colaboradores. Precios de tarifa en los ajustes `price_1/3/6/12`.
+- Los CSV (`writeCSV`) llevan BOM UTF-8 y `;` para Excel en español, y protegen contra fórmulas.
 
 ## Base de datos
 

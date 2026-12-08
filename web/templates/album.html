@@ -1,0 +1,97 @@
+{{define "title"}}{{.Video.Title}} · {{.Site}}{{end}}
+{{define "bodyclass"}}watch album-page{{end}}
+{{define "header"}}
+<header class="topbar topbar-watch">
+  <div class="wrap wrap-watch topbar-inner">
+    <a class="icon-btn back-btn" href="/" data-back aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></a>
+    <a class="brand" href="/">{{template "brand" .Site}}</a>
+    <span class="topbar-spacer" aria-hidden="true"></span>
+  </div>
+</header>
+{{end}}
+{{define "content"}}
+<main class="watch-main">
+  <div class="wrap wrap-watch watch-body album-body">
+    <section class="video-info">
+      <h1 class="video-title">{{.Video.Title}}</h1>
+      <div class="video-meta">
+        <span>{{fecha .Video.CreatedAt}}</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{.Video.Photos}} {{if eq .Video.Photos 1}}foto{{else}}fotos{{end}}</span>
+        {{if nuevo .Video.CreatedAt}}<span class="badge-new badge-inline">Nuevo</span>{{end}}
+      </div>
+      {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
+      {{with .Video.Tags}}<div class="tag-chips">{{range .}}<a class="tchip" href="/?tag={{.}}">#{{.}}</a>{{end}}</div>{{end}}
+    </section>
+
+    {{if .Locked}}
+    <div class="album-locked">
+      <img src="/thumb/{{.Video.ID}}" alt="" draggable="false">
+      <span class="preview-lock" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
+    </div>
+    <section class="unlock" aria-labelledby="unlock-title">
+      <span class="unlock-icon" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
+      <h2 id="unlock-title">{{if and .Video.ForSale .Video.InSubscription}}Incluida en la suscripción o disponible por compra individual{{else if .Video.ForSale}}Galería de compra individual{{else}}Galería exclusiva para suscriptores{{end}}</h2>
+      <p class="muted">{{if .Video.ForSale}}Tras confirmar el pago, la galería se desbloquea en tu cuenta y podrás verla siempre que quieras.{{else}}Activa tu suscripción para ver esta galería completa y todo el contenido incluido.{{end}}</p>
+      <div class="unlock-actions">
+        {{if .Video.ForSale}}
+          {{with .BuyURL}}<a class="btn btn-primary btn-lg" href="{{.}}" target="_blank" rel="noopener noreferrer">Comprar · {{precio $.Video.PriceCents}}</a>
+          {{else}}<p class="unlock-price">{{precio .Video.PriceCents}}</p>{{end}}
+        {{end}}
+        {{if .Video.InSubscription}}
+          {{if .JoinURL}}<a class="btn btn-wa btn-lg" href="{{.JoinURL}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Suscribirse</a>
+          {{else}}{{with .RenewURL}}<a class="btn btn-wa btn-lg" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar suscripción</a>{{end}}{{end}}
+        {{end}}
+      </div>
+      {{if not .BuyURL}}{{if not .RenewURL}}<p class="muted small">Contacta con nosotros para obtener acceso.</p>{{end}}{{end}}
+    </section>
+    {{else}}
+    {{if .Collab}}<p class="owned-note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Participas en esta galería como colaborador. <a href="/colaborador">Ver sus ventas</a></p>
+    {{else if .Owned}}<p class="owned-note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Has comprado esta galería: está disponible en tu cuenta.</p>{{end}}
+    {{$wm := printf "%s · %s" (or (telefono .User.Phone) .User.Username) .SessionCode}}
+    <ul class="photo-grid" role="list" data-wm="{{$wm}}">
+      {{range $i, $p := .Photos}}
+      <li>
+        <a class="photo-cell" href="/foto/{{$.Video.ID}}/{{$p.ID}}" data-i="{{$i}}" aria-label="Abrir foto {{$i}}">
+          <img src="/foto/{{$.Video.ID}}/{{$p.ID}}/mini" alt="" loading="lazy" draggable="false"{{if $p.Width}} width="{{$p.Width}}" height="{{$p.Height}}"{{end}}>
+          <span class="wm-photo" aria-hidden="true">{{$wm}}</span>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    <div class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Foto">
+      <img class="lb-img" alt="" draggable="false">
+      <div class="lb-wm" aria-hidden="true"></div>
+      <button type="button" class="lb-btn lb-close" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button>
+      <button type="button" class="lb-btn lb-prev" aria-label="Anterior"><svg class="i"><use href="#i-back"/></svg></button>
+      <button type="button" class="lb-btn lb-next" aria-label="Siguiente"><svg class="i lb-flip"><use href="#i-back"/></svg></button>
+      <span class="lb-count" aria-live="polite"></span>
+    </div>
+    {{end}}
+
+    {{if .More}}
+    <section class="more">
+      <h2>Más contenido</h2>
+      <ul class="vlist vlist-compact" role="list">
+        {{range .More}}
+        <li>
+          <a class="vcard" href="/v/{{.ID}}">
+            <div class="thumb">
+              <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
+              {{template "badgetime" .}}
+              {{template "lockbadge" .}}
+            </div>
+            <div class="vcard-body">
+              <div class="vcard-title">{{.Title}}</div>
+              <div class="vcard-meta">{{fecha .CreatedAt}}</div>
+            </div>
+          </a>
+        </li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+  </div>
+</main>
+{{end}}
+{{define "scripts"}}{{if not .Locked}}<script src="{{static "album.js"}}"></script>{{end}}{{end}}

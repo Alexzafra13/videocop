@@ -2,7 +2,7 @@
 
 ← [Volver al índice](../README.md)
 
-Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con **Cuentas**, **Vídeos**, **Ajustes** y **Ver web**; en el ordenador, arriba.
+Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con **Cuentas**, **Vídeos**, **Colaboradores**, **Ingresos** y **Ajustes**; en el ordenador, arriba. El ojo de arriba a la derecha abre la web como la ven tus suscriptores.
 
 ## Resumen rápido
 
@@ -21,6 +21,14 @@ Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con 
 | Dar cuenta a alguien con quien has hecho vídeos | **Colaboradores** → **Nuevo colaborador**, y asígnale sus vídeos |
 | Cambiar el nombre, tu WhatsApp o el mensaje de entrada | **Ajustes** |
 | Ver tu usuario, cambiarlo o cambiar tu contraseña | Tu inicial, arriba a la derecha → **Tu cuenta** |
+| Proteger tu cuenta con un código del móvil | **Tu cuenta** → **Verificación en dos pasos** |
+| Subir fotos | **Nueva galería** (en Vídeos) |
+| Etiquetar un vídeo o galería | ✏️ → **Etiquetas** |
+| Guardar el DNI y el consentimiento de quien sale | ✏️ en el vídeo → **Consentimientos** |
+| Ver cuánto has ganado este mes | **Ingresos** |
+| Pagar a un colaborador | **Colaboradores** → **⋯** → **Anotar un pago** |
+| Pasar las cuentas a Excel | **Ingresos** → **Exportar a Excel** |
+| Cambiar las condiciones o la privacidad | **Ajustes** → **Textos legales** |
 
 ## Primeros pasos: tu WhatsApp
 
@@ -147,6 +155,41 @@ Nunca ve teléfonos ni contraseñas, ni puede tocar nada. Los nombres de usuario
 
 Cada compra guarda el precio que tenía el vídeo ese día, así que cambiar el precio después no altera las cuentas pasadas. Las compras anteriores a esta versión usan el precio actual. La suscripción no se reparte por vídeo: el panel muestra cuántos suscriptores hay, no un importe.
 
+### Pagos a colaboradores
+
+En su fila ves lo que **le corresponde**, lo **pagado** y lo **pendiente**. Cuando le pagues (transferencia, Bizum…), **⋯** → **Anotar un pago**: el importe ya viene con lo pendiente. Debajo tienes los pagos hechos (puedes borrar uno anotado por error) y **Exportar ventas y pagos a Excel**. El colaborador ve en su panel lo cobrado, lo pendiente, sus pagos y las vistas de sus vídeos, y puede descargar su propio Excel.
+
+## Galerías de fotos
+
+**Vídeos** → **Nueva galería** → título y fotos (puedes elegir muchas a la vez). Se guardan a 2048 px como máximo y **sin datos EXIF** (ubicación GPS, modelo del móvil…); las fotos hechas en vertical quedan derechas. Después, en la página de la galería, eliges el acceso y el precio, los colaboradores, las etiquetas y los consentimientos igual que en un vídeo; puedes añadir más fotos, borrar alguna o elegir la de portada (★).
+
+Quien tiene acceso ve la cuadrícula y abre cada foto a pantalla completa (flechas o deslizando el dedo) con su marca de agua. Quien no, ve la portada difuminada con el botón de comprar o suscribirse. Una galería sin fotos no sale en la web.
+
+## Etiquetas y buscador
+
+En ✏️ de cada vídeo o galería, **Etiquetas** separadas por comas («pareja, exterior»). En la web aparece un buscador (busca en títulos, descripciones y etiquetas, sin importar tildes ni mayúsculas) y una fila de etiquetas para filtrar.
+
+## Ingresos
+
+- **Precios de la suscripción**: pon una vez el precio de 1, 3, 6 y 12 meses. A partir de ahí, al crear o renovar una cuenta el cobro se anota solo. Si cobras otra cosa, escribe el **Importe cobrado** (0 = cortesía, no se anota).
+- Las **ventas sueltas** se anotan solas al dar una compra, con el precio de ese día.
+- **Anotar cobro** para cualquier otro ingreso (propinas, packs…).
+- La tabla muestra los últimos 12 meses: suscripciones, ventas, total, lo que corresponde a los colaboradores y lo que **te queda**. Toca un mes para ver sus movimientos; puedes borrar un cobro anotado por error (la cuenta no cambia).
+- **Exportar a Excel** descarga todos los movimientos (se abre directamente en Excel en español).
+- **Lo más visto**: vistas de los últimos 30 días y totales de cada vídeo o galería. Una vista es una cuenta que lo abre un día; no cuentan tú ni los colaboradores en su contenido. En la lista de vídeos del panel también sale el número de vistas.
+
+## Consentimientos
+
+En ✏️ de cada vídeo (o galería), **Consentimientos**: sube el DNI, el contrato o el consentimiento firmado de cada persona que aparece (PDF, foto o Word, hasta 25 MB). Se guardan en el servidor, fuera de la web: solo tú puedes descargarlos. En el panel, los vídeos sin ningún documento llevan la etiqueta **Sin consentimiento**.
+
+## Aviso +18 y textos legales
+
+Al entrar por primera vez se muestra un aviso de contenido para mayores de 18 años; una vez aceptado, ese navegador no lo vuelve a mostrar. Las **Condiciones** y la **Privacidad** están enlazadas en la entrada y en el menú de cuenta; edítalas en **Ajustes** → **Textos legales** (vienen con un texto base que conviene revisar).
+
+## Verificación en dos pasos
+
+**Tu cuenta** → **Activar**: escanea el código QR con Google Authenticator, Microsoft Authenticator, 1Password… y escribe el código de 6 cifras. Te da **10 códigos de recuperación**: guárdalos, cada uno sirve una vez si pierdes el móvil. Desde entonces, al entrar se pide el código del móvil además de la contraseña. Si lo pierdes todo, `plataforma reset-admin` en el servidor (ver [instalación](instalacion.md)) pone una contraseña nueva y desactiva la verificación.
+
 ## Ver la web como un suscriptor
 
-**Ver web** abre la galería. Como administrador ves lo mismo que ellos, pero sin las protecciones de pantalla para trabajar con comodidad. Para comprobar la experiencia real, crea una cuenta de prueba y entra con ella desde otro navegador o desde el móvil.
+El ojo de arriba abre la galería. Como administrador ves lo mismo que ellos, pero sin las protecciones de pantalla para trabajar con comodidad. Para comprobar la experiencia real, crea una cuenta de prueba y entra con ella desde otro navegador o desde el móvil.

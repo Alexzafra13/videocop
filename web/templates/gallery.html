@@ -31,8 +31,8 @@
       <span class="eyebrow">{{if nuevo .CreatedAt}}Nuevo{{else}}Lo último{{end}}</span>
       <h1 class="hero-title">{{.Title}}</h1>
       <div class="hero-meta">
-        <span class="play-chip"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>{{if .Locked}}Ver vista previa{{else}}Ver ahora{{end}}</span>
-        <span class="meta">{{duracion .Duration}} · {{fecha .CreatedAt}}</span>
+        <span class="play-chip"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>{{if .IsAlbum}}Ver galería{{else if .Locked}}Ver vista previa{{else}}Ver ahora{{end}}</span>
+        <span class="meta">{{if .IsAlbum}}{{.Photos}} fotos{{else}}{{duracion .Duration}}{{end}} · {{fecha .CreatedAt}}</span>
       </div>
     </div>
   </a>
@@ -41,7 +41,7 @@
   {{if gt .Total 1}}
   <form class="search" method="get" action="/" role="search">
     <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-    <input type="search" name="q" value="{{.Query}}" placeholder="Buscar vídeos" aria-label="Buscar vídeos" autocomplete="off" enterkeyhint="search">
+    <input type="search" name="q" value="{{.Query}}" placeholder="Buscar" aria-label="Buscar vídeos" autocomplete="off" enterkeyhint="search">
     {{if .Tag}}<input type="hidden" name="tag" value="{{.Tag}}">{{end}}
     {{if .Oldest}}<input type="hidden" name="orden" value="antiguos">{{end}}
   </form>
@@ -67,7 +67,7 @@
       <a class="vcard" href="/v/{{.ID}}">
         <div class="thumb">
           <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
-          <span class="badge-time">{{duracion .Duration}}</span>
+          {{template "badgetime" .}}
           {{if nuevo .CreatedAt}}<span class="badge-new">Nuevo</span>{{end}}
           {{template "lockbadge" .}}
         </div>
