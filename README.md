@@ -17,7 +17,7 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 
 Abre `https://videos.tudominio.com`, elige el nombre de la web y crea tu usuario de administrador. Después, en **Ajustes**, pon tu número de WhatsApp. Ya puedes crear cuentas y subir vídeos.
 
-¿Solo para probar en tu red local? `docker compose up -d --build` y abre `http://IP-del-servidor:9098`. Paso a paso y otras opciones en la [guía de instalación](docs/instalacion.md).
+¿Ya tienes Nginx? Arranca solo la plataforma (`docker compose up -d --build`, escucha en el 9098) y reenvía tu dominio a ella: configuración probada en la [guía de instalación](docs/instalacion.md#con-nginx-delante-la-plataforma-en-el-9098).
 
 ## Qué tiene
 

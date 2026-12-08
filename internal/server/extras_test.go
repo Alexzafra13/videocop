@@ -164,3 +164,28 @@ func TestWatermarkShowsPhone(t *testing.T) {
 		t.Fatal("la marca de agua debería llevar el teléfono completo del suscriptor")
 	}
 }
+
+func TestOriginBehindProxyWithoutPort(t *testing.T) {
+	e := newEnv(t)
+	// nginx con «proxy_set_header Host $host» reenvía el dominio sin el puerto.
+	req, _ := http.NewRequest("POST", e.srv.URL+"/login", strings.NewReader("username=admin&password=admin-secreto-1"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Host = "markcontent.example.org"
+	req.Header.Set("Origin", "http://markcontent.example.org:9098")
+	res, err := e.client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode == http.StatusForbidden {
+		t.Fatal("el mismo dominio con otro puerto no debe rechazarse")
+	}
+	req2, _ := http.NewRequest("POST", e.srv.URL+"/login", strings.NewReader("username=admin&password=x"))
+	req2.Host = "markcontent.example.org"
+	req2.Header.Set("Origin", "http://otra-web.example.com")
+	if res, _ := e.client().Do(req2); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("otra web sí debe rechazarse: %d", res.StatusCode)
+	}
+	if hostOnly("[::1]:9098") != "::1" || hostOnly("a.b:80") != "a.b" || hostOnly("a.b") != "a.b" {
+		t.Fatal("hostOnly")
+	}
+}

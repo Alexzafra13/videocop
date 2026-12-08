@@ -188,7 +188,9 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if origin := r.Header.Get("Origin"); origin != "" {
 				o := strings.TrimPrefix(strings.TrimPrefix(origin, "https://"), "http://")
-				if o != r.Host {
+				// Se compara solo el dominio: algunos proxies (nginx con «Host $host»)
+				// quitan el puerto al reenviar. Los formularios llevan además token CSRF.
+				if !strings.EqualFold(hostOnly(o), hostOnly(r.Host)) {
 					http.Error(w, "Origen no permitido", http.StatusForbidden)
 					return
 				}
@@ -200,6 +202,14 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// hostOnly quita el puerto de «dominio:puerto» (también con IPv6 entre corchetes).
+func hostOnly(h string) string {
+	if host, _, err := net.SplitHostPort(h); err == nil {
+		return host
+	}
+	return strings.Trim(h, "[]")
 }
 
 // ---------- estáticos ----------

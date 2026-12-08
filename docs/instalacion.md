@@ -56,6 +56,8 @@ Ver los registros: `docker compose logs -f`.
 
 ## Otras formas de instalarla
 
+Elige **una**: Caddy (arriba) o tu propio Nginx (abajo). No las dos a la vez, porque las dos quieren los puertos 80 y 443.
+
 ### En tu red local, sin dominio
 
 ```bash
@@ -66,26 +68,58 @@ docker compose up -d --build
 
 Abre **`http://IP-del-servidor:9098`**. Sirve para probar o para uso en casa; para que entren desde fuera usa HTTPS (sin él, las contraseñas viajan sin cifrar, el portapapeles no se puede vaciar al hacer capturas y la web no se puede instalar como app).
 
-### Detrás de un proxy que ya tengas
+### Con Nginx delante (la plataforma en el 9098)
 
-Si ya usas **Nginx Proxy Manager, Traefik o Nginx**, arranca solo la plataforma (`docker compose up -d --build`) y crea un proxy de tu dominio a `http://IP:9098` **sin límite de tamaño de subida**. La aplicación detecta sola el HTTPS del proxy y activa las cookies seguras. Para que el 9098 no quede abierto a Internet, cambia en `docker-compose.yml` la línea de puertos a `"127.0.0.1:9098:9098"` (si el proxy está en el mismo servidor).
+Si ya tienes **Nginx** en el servidor (o Nginx Proxy Manager, Traefik…), arranca solo la plataforma, que escucha en el **9098**:
 
-Nginx a mano:
+```bash
+docker compose up -d --build
+```
+
+y crea en Nginx un sitio para tu dominio que reenvíe al 9098. Por ejemplo `/etc/nginx/sites-available/videocop` (cambia `videos.tudominio.com` por tu dominio, también vale uno gratuito de DuckDNS):
 
 ```nginx
 server {
+    listen 80;
     server_name videos.tudominio.com;
+
     client_max_body_size 0;          # sin límite para subir vídeos grandes
-    proxy_request_buffering off;
+    proxy_request_buffering off;     # la subida pasa directa, sin llenar el disco de Nginx
+    proxy_read_timeout 3600s;        # subidas largas
+    proxy_send_timeout 3600s;
+
     location / {
         proxy_pass http://127.0.0.1:9098;
-        proxy_set_header Host $host;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
-    # + tu certificado (certbot --nginx)
 }
 ```
+
+Actívalo y recarga:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/videocop /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**Añade HTTPS** (gratis, también con DuckDNS; necesita el puerto 80 abierto):
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d videos.tudominio.com --redirect
+```
+
+Certbot añade el certificado a ese mismo archivo, redirige `http://` a `https://` y lo renueva solo. La plataforma detecta el HTTPS de Nginx por su cuenta y activa las cookies seguras: no hay que tocar nada en ella.
+
+Notas:
+
+- **Cierra el 9098 hacia Internet**: que solo se entre por Nginx. Si Nginx está instalado en el propio servidor (no en Docker), cambia en `docker-compose.yml` la línea de puertos a `"127.0.0.1:9098:9098"` y vuelve a arrancar. Si Nginx va en otro contenedor o en otra máquina, deja el puerto como está y ciérralo en el cortafuegos o el router.
+- Si Nginx escucha en un puerto distinto del 80/443, la configuración de arriba ya lo tiene en cuenta (`Host $http_host` conserva el puerto).
+- Con DuckDNS, tu IP de casa puede cambiar: deja configurada la actualización automática que explica duckdns.org (en el router o con su script).
 
 ### Cloudflare Tunnel (servidor en casa, sin abrir puertos)
 
