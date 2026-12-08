@@ -70,8 +70,10 @@
   {{else}}
   <div class="empty-state">
     <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
-    <h1>Próximamente</h1>
-    <p class="muted">Muy pronto se publicará nuevo contenido.</p>
+    {{if .User.IsCollab}}<h1>Aún no tienes vídeos</h1>
+    <p class="muted">Aquí verás los vídeos en los que participas en cuanto se te asignen.</p>
+    {{else}}<h1>Próximamente</h1>
+    <p class="muted">Muy pronto se publicará nuevo contenido.</p>{{end}}
   </div>
   {{end}}
 </main>

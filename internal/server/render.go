@@ -17,7 +17,7 @@ import (
 var adminTabs = map[string]string{
 	"admin.html": "cuentas", "credentials.html": "cuentas",
 	"video_edit.html": "videos", "settings.html": "ajustes",
-	"collaborators.html": "colaboradores",
+	"collaborators.html": "colaboradores", "account.html": "cuenta",
 }
 
 var meses = [...]string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}

@@ -20,6 +20,7 @@ Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con 
 | Elegir la vista previa de un vídeo | ✏️ en el vídeo → **Vista previa** |
 | Dar cuenta a alguien con quien has hecho vídeos | **Colaboradores** → **Nuevo colaborador**, y asígnale sus vídeos |
 | Cambiar el nombre, tu WhatsApp o el mensaje de entrada | **Ajustes** |
+| Ver tu usuario, cambiarlo o cambiar tu contraseña | Tu inicial, arriba a la derecha → **Tu cuenta** |
 
 ## Primeros pasos: tu WhatsApp
 
@@ -132,7 +133,7 @@ Elige un momento que enseñe sin regalar lo mejor. La vista previa no lleva cifr
 
 ## Colaboradores
 
-Para quien ha hecho vídeos contigo. Su cuenta no tiene suscripción: ve **completos los vídeos en los que participa** y, al entrar, su propio panel con:
+Para quien ha hecho vídeos contigo (creadores). Su cuenta no tiene suscripción y **solo ve los vídeos que le asignes**: los de otros creadores no le aparecen en la galería ni puede abrirlos. Los suyos los ve completos y, al entrar, tiene su propio panel con:
 
 - Sus vídeos, cuántas veces se ha comprado cada uno, el total vendido y **lo que le corresponde** según su porcentaje (también lo de este mes).
 - La lista de compras de cada vídeo (quién, cuándo y por cuánto).

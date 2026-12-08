@@ -24,7 +24,12 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	cs, err := s.cards(sessionFrom(r).User, videos)
+	u := sessionFrom(r).User
+	if videos, err = s.visibleTo(u, videos); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	cs, err := s.cards(u, videos)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -47,7 +52,7 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.store.GetVideo(id)
-	if err != nil || !v.Ready() {
+	if err != nil || !v.Ready() || !s.mayList(sessionFrom(r).User, v.ID) {
 		s.notFound(w, r)
 		return
 	}
@@ -70,6 +75,10 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	more := append(before, after...)
+	if more, err = s.visibleTo(sessionFrom(r).User, more); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	if len(more) > 12 {
 		more = more[:12]
 	}
@@ -214,7 +223,7 @@ func (s *Server) handleThumb(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if _, err := s.store.GetVideo(id); err != nil {
+	if _, err := s.store.GetVideo(id); err != nil || !s.mayList(sessionFrom(r).User, id) {
 		http.NotFound(w, r)
 		return
 	}

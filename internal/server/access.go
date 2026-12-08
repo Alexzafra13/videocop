@@ -40,6 +40,32 @@ func (s *Server) canWatchID(u *store.User, v *store.Video) bool {
 	return v.ForSale() && s.store.HasPurchase(u.ID, v.ID)
 }
 
+// Un colaborador (creador) solo ve los vídeos en los que participa: los de
+// otros creadores no le aparecen en la galería ni puede abrirlos.
+
+// visibleTo filtra la lista de vídeos que puede ver la cuenta.
+func (s *Server) visibleTo(u *store.User, videos []*store.Video) ([]*store.Video, error) {
+	if !u.IsCollab() {
+		return videos, nil
+	}
+	mine, err := s.store.CollabShares(u.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := videos[:0:0]
+	for _, v := range videos {
+		if _, ok := mine[v.ID]; ok {
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+// mayList indica si la cuenta puede ver que el vídeo existe (página, miniatura, vista previa).
+func (s *Server) mayList(u *store.User, videoID string) bool {
+	return !u.IsCollab() || s.store.IsCollaborator(u.ID, videoID)
+}
+
 // card es un vídeo tal como lo ve una cuenta concreta.
 type card struct {
 	*store.Video
@@ -129,7 +155,7 @@ func (s *Server) handlePreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.store.GetVideo(id)
-	if err != nil || !v.Ready() || !v.PreviewReady {
+	if err != nil || !v.Ready() || !v.PreviewReady || !s.mayList(sessionFrom(r).User, id) {
 		http.NotFound(w, r)
 		return
 	}

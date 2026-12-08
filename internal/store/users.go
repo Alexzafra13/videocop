@@ -241,3 +241,12 @@ func (s *Store) SetAlert(id int64, alert string, at time.Time) error {
 func (s *Store) ClearAlert(id int64) error {
 	return s.execOne(`UPDATE users SET alert = '', alert_at = 0 WHERE id = ? AND is_admin = 0`, id)
 }
+
+// RenameUser cambia el nombre de usuario.
+func (s *Store) RenameUser(id int64, username string) error {
+	err := s.execOne(`UPDATE users SET username = ? WHERE id = ?`, username, id)
+	if isUniqueErr(err) {
+		return ErrUsernameTaken
+	}
+	return err
+}

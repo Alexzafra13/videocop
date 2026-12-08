@@ -108,6 +108,12 @@ button { font: inherit; color: inherit; }
 .pill-link { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); font-weight: 500; font-size: 14px; }
 .pill-link .i { width: 17px; height: 17px; }
 .topbar-inner > .pill-push { margin-left: auto; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.avatar-link { width: 36px; height: 36px; font-size: 14px; }
+.avatar-link.on, .avatar-link:hover { border-color: var(--accent); }
+.account-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+.account-facts dt { color: var(--muted); }
+.account-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .icon-btn {
   width: 40px; height: 40px; display: inline-grid; place-items: center; flex: none;
   border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text-2);

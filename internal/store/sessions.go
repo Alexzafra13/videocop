@@ -105,3 +105,16 @@ func (s *Store) CleanupSessions(ttl time.Duration) error {
 	_, err := s.db.Exec(`DELETE FROM sessions WHERE last_seen_at < ?`, unix(s.now().Add(-ttl)))
 	return err
 }
+
+// CountUserSessions cuenta las sesiones abiertas de una cuenta.
+func (s *Store) CountUserSessions(userID int64) int {
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM sessions WHERE user_id = ?`, userID).Scan(&n)
+	return n
+}
+
+// DeleteOtherSessions cierra todas las sesiones de la cuenta menos la indicada.
+func (s *Store) DeleteOtherSessions(userID int64, keepHash string) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`, userID, keepHash)
+	return err
+}

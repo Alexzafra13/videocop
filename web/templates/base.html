@@ -116,10 +116,13 @@
       <a href="/admin/ajustes" class="tab{{if eq .Tab "ajustes"}} on{{end}}"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Ajustes</span></a>
       <a href="/" class="tab"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span>Ver web</span></a>
     </nav>
+    <div class="topbar-actions">
+    <a class="avatar avatar-link{{if eq .Tab "cuenta"}} on{{end}}" href="/admin/cuenta" aria-label="Tu cuenta ({{.User.Username}})" title="Tu cuenta · {{.User.Username}}">{{inicial .User.Username}}</a>
     <form method="post" action="/logout" class="inline">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <button type="submit" class="icon-btn" aria-label="Cerrar sesión" title="Cerrar sesión"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg></button>
     </form>
+    </div>
   </div>
 </header>
 {{end}}

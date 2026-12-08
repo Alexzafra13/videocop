@@ -48,6 +48,7 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 | `GET /admin/api/videos` | Admin | Progreso de conversión (JSON) |
 | `GET/POST /admin/colaboradores`, `POST /admin/colaboradores/opciones`, `POST /admin/users/{id}/videos` | Admin | Colaboradores, privacidad y sus vídeos |
 | `GET /colaborador` | Colaborador | Sus vídeos, ventas y suscriptores |
+| `GET /admin/cuenta`, `POST /admin/cuenta/usuario\|clave\|sesiones` | Admin | Tu cuenta: usuario, contraseña y sesiones |
 | `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
 | `GET /manifest.webmanifest`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png` | Todos | Modo app; el icono se dibuja al arrancar |
 
@@ -71,7 +72,7 @@ La protección del navegador está en `web/static/protect.js` (solo se carga par
 ## Colaboradores
 
 - `users.role = 'collab'` (`store.RoleCollaborator`, `User.IsCollab`). No salen en `ListSubscribers` ni son «solo compras».
-- Tabla `video_collaborators (video_id, user_id, share)`: `share` es el porcentaje de cada venta suelta. `canWatch` deja ver el vídeo completo a sus colaboradores.
+- Tabla `video_collaborators (video_id, user_id, share)`: `share` es el porcentaje de cada venta suelta. `canWatch` deja ver el vídeo completo a sus colaboradores, y `visibleTo`/`mayList` esconden a un colaborador los vídeos que no son suyos (galería, «Más vídeos», página, miniatura y vista previa).
 - `purchases.price_cents` guarda el precio al comprar; `SalesOf` usa el actual si es 0 (compras antiguas).
 - El panel (`collab.go`) oculta los nombres con `maskName` salvo el ajuste `collab_names = 1`.
 

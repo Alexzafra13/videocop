@@ -1,0 +1,68 @@
+{{define "title"}}Tu cuenta · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
+{{define "content"}}
+<main class="wrap page narrow">
+  <h1>Tu cuenta</h1>
+  <p class="muted page-lead">Tus datos de administrador.</p>
+
+  {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
+  {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
+
+  <div class="stack">
+    <div class="card stack">
+      <div class="account-head">
+        <span class="avatar avatar-lg" aria-hidden="true">{{inicial .User.Username}}</span>
+        <div>
+          <div class="account-name">{{.User.Username}}</div>
+          <div class="account-sub">Administrador de {{.Site}}</div>
+        </div>
+      </div>
+      <dl class="account-facts">
+        <dt>Usuario</dt><dd>{{.User.Username}}</dd>
+        <dt>Cuenta creada</dt><dd>{{fecha .User.CreatedAt}}</dd>
+        <dt>Sesiones abiertas</dt><dd>{{.Sessions}}{{if gt .Sessions 1}} (esta y {{if eq .Sessions 2}}otra{{else}}otras{{end}}){{end}}</dd>
+      </dl>
+      {{if gt .Sessions 1}}
+      <form method="post" action="/admin/cuenta/sesiones">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn btn-small">Cerrar las sesiones de otros dispositivos</button>
+      </form>
+      {{end}}
+    </div>
+
+    <form method="post" action="/admin/cuenta/usuario" class="card stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <h2 class="card-title">Cambiar el usuario</h2>
+      <div class="field">
+        <label for="un">Usuario nuevo</label>
+        <input id="un" name="username" type="text" required pattern="[a-zA-Z0-9._\-]{3,32}" value="{{.User.Username}}" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="uc">Contraseña actual</label>
+        <input id="uc" name="current" type="password" required autocomplete="current-password">
+      </div>
+      <div><button type="submit" class="btn btn-primary">Guardar usuario</button></div>
+    </form>
+
+    <form method="post" action="/admin/cuenta/clave" class="card stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <h2 class="card-title">Cambiar la contraseña</h2>
+      <div class="field">
+        <label for="pc">Contraseña actual</label>
+        <input id="pc" name="current" type="password" required autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="pn">Contraseña nueva</label>
+        <input id="pn" name="password" type="password" required minlength="10" autocomplete="new-password">
+        <span class="hint">Al menos 10 caracteres. Se cerrarán tus sesiones en otros dispositivos.</span>
+      </div>
+      <div class="field">
+        <label for="pn2">Repite la contraseña nueva</label>
+        <input id="pn2" name="password2" type="password" required minlength="10" autocomplete="new-password">
+      </div>
+      <div><button type="submit" class="btn btn-primary">Cambiar contraseña</button></div>
+    </form>
+  </div>
+</main>
+{{end}}

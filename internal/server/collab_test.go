@@ -73,8 +73,15 @@ func TestCollaboratorFlow(t *testing.T) {
 	if res, _ := e.get(c, "/media/"+vid+"/master.m3u8", "X-Play-Ticket", tk); res.StatusCode != http.StatusOK {
 		t.Fatalf("el colaborador debería ver su vídeo: %d", res.StatusCode)
 	}
-	if _, body := e.get(c, "/v/"+other); strings.Contains(body, "data-pt=") {
-		t.Fatal("no debería ver vídeos que no son suyos")
+	// Los vídeos de otros creadores ni le aparecen.
+	if res, _ := e.get(c, "/v/"+other); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("no debería poder abrir vídeos que no son suyos: %d", res.StatusCode)
+	}
+	if res, _ := e.get(c, "/thumb/"+other, "Sec-Fetch-Site", "same-origin"); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("ni su miniatura: %d", res.StatusCode)
+	}
+	if _, body := e.get(c, "/"); strings.Contains(body, other) || !strings.Contains(body, vid) {
+		t.Fatal("la galería solo debería mostrar sus vídeos")
 	}
 
 	// Un suscriptor compra el vídeo y otro está suscrito.
@@ -132,5 +139,39 @@ func TestCollaboratorFlow(t *testing.T) {
 	res, _ = a.PostForm(e.srv.URL+"/admin/users/"+itoa(m.ID)+"/disable", url.Values{"csrf": {tok}})
 	if res.Header.Get("Location") != "/admin/colaboradores?ok=desactivada" {
 		t.Fatalf("desactivar: %q", res.Header.Get("Location"))
+	}
+}
+
+func TestAdminAccount(t *testing.T) {
+	e := newEnv(t)
+	a, tok := adminClient(e)
+	if _, body := e.get(a, "/admin/cuenta"); !strings.Contains(body, "admin") || !strings.Contains(body, "Cambiar la contraseña") {
+		t.Fatal("la página de la cuenta debería mostrar el usuario")
+	}
+	// Con la contraseña actual mal, no cambia nada.
+	res, _ := a.PostForm(e.srv.URL+"/admin/cuenta/usuario", url.Values{"csrf": {tok}, "username": {"jefa"}, "current": {"mal"}})
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("contraseña actual errónea: %d", res.StatusCode)
+	}
+	res, _ = a.PostForm(e.srv.URL+"/admin/cuenta/usuario", url.Values{"csrf": {tok}, "username": {"jefa"}, "current": {"admin-secreto-1"}})
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("cambiar usuario: %d", res.StatusCode)
+	}
+	// Otro dispositivo abierto se cierra al cambiar la contraseña; este sigue dentro.
+	other := e.client()
+	e.login(other, "jefa", "admin-secreto-1")
+	res, _ = a.PostForm(e.srv.URL+"/admin/cuenta/clave", url.Values{"csrf": {tok}, "current": {"admin-secreto-1"},
+		"password": {"nueva-clave-123"}, "password2": {"nueva-clave-123"}})
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("cambiar contraseña: %d", res.StatusCode)
+	}
+	if res, _ := e.get(a, "/admin/cuenta"); res.StatusCode != http.StatusOK {
+		t.Fatalf("esta sesión debería seguir abierta: %d", res.StatusCode)
+	}
+	if res, _ := e.get(other, "/admin"); res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("la otra sesión debería cerrarse: %d", res.StatusCode)
+	}
+	if res := e.login(e.client(), "jefa", "nueva-clave-123"); res.Header.Get("Location") != "/admin" {
+		t.Fatal("debería entrar con el usuario y la contraseña nuevos")
 	}
 }

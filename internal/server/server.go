@@ -139,6 +139,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/colaboradores", s.requireAdmin(s.handleCreateCollaborator))
 	mux.HandleFunc("POST /admin/colaboradores/opciones", s.requireAdmin(s.handleCollabOptions))
 	mux.HandleFunc("POST /admin/users/{id}/videos", s.requireAdmin(s.handleSetCollabVideos))
+	mux.HandleFunc("GET /admin/cuenta", s.requireAdmin(s.handleAccountPage))
+	mux.HandleFunc("POST /admin/cuenta/usuario", s.requireAdmin(s.handleAccountUsername))
+	mux.HandleFunc("POST /admin/cuenta/clave", s.requireAdmin(s.handleAccountPassword))
+	mux.HandleFunc("POST /admin/cuenta/sesiones", s.requireAdmin(s.handleAccountSessions))
 	mux.HandleFunc("GET /admin/ajustes", s.requireAdmin(s.handleSettingsPage))
 	mux.HandleFunc("POST /admin/ajustes", s.requireAdmin(s.handleSettings))
 
