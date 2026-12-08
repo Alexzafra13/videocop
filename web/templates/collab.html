@@ -7,9 +7,24 @@
   <div class="stats" role="list">
     <div class="stat" role="listitem"><span class="stat-n">{{len .Videos}}</span><span class="stat-l">{{if eq (len .Videos) 1}}Vídeo tuyo{{else}}Vídeos tuyos{{end}}</span></div>
     <div class="stat" role="listitem"><span class="stat-n">{{.TotalSales}}</span><span class="stat-l">{{if eq .TotalSales 1}}Venta{{else}}Ventas{{end}} · {{.MonthSales}} en {{.MonthName}}</span></div>
-    <div class="stat stat-good" role="listitem"><span class="stat-n">{{precio .TotalEarned}}</span><span class="stat-l">Tu parte · {{precio .MonthEarned}} en {{.MonthName}}</span></div>
-    <div class="stat" role="listitem"><span class="stat-n">{{len .ActiveSubs}}</span><span class="stat-l">Suscriptores activos</span></div>
+    <div class="stat" role="listitem"><span class="stat-n">{{precio .TotalEarned}}</span><span class="stat-l">Tu parte · {{precio .MonthEarned}} en {{.MonthName}}</span></div>
+    <div class="stat stat-good" role="listitem"><span class="stat-n">{{precio .Pending}}</span><span class="stat-l">Pendiente de cobro · {{precio .Paid}} cobrado</span></div>
   </div>
+
+  <section class="section" id="pagos">
+    <div class="section-bar">
+      <div>
+        <h2>Tus cobros</h2>
+        <p class="muted small">Los pagos que se te han hecho. Lo pendiente es tu parte de las ventas menos lo ya cobrado.</p>
+      </div>
+      <a class="btn" href="/colaborador/ventas.csv" download><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Exportar a Excel</a>
+    </div>
+    {{if .Payouts}}
+    <ul class="sales-list" role="list">
+      {{range .Payouts}}<li><span class="sales-who">{{if .Note}}{{.Note}}{{else}}Pago{{end}}</span><span class="sales-when">{{fecha .CreatedAt}}</span><span class="sales-price">{{precio .AmountCents}}</span></li>{{end}}
+    </ul>
+    {{else}}<p class="muted small">Aún no hay pagos anotados.</p>{{end}}
+  </section>
 
   <section class="section" id="mis-videos">
     <div class="section-bar"><h2>Tus vídeos</h2></div>
@@ -26,6 +41,7 @@
             <span>{{len .Sales}} {{if eq (len .Sales) 1}}venta{{else}}ventas{{end}}</span>
             <span class="sep" aria-hidden="true">·</span><span>Total {{precio .Revenue}}</span>
             <span class="sep" aria-hidden="true">·</span><span>Tu parte ({{.Share}} %): <strong class="money">{{precio .Earned}}</strong></span>
+            {{with index $.Views .ID}}<span class="sep" aria-hidden="true">·</span><span>{{.Views}} {{if eq .Views 1}}vista{{else}}vistas{{end}}</span>{{end}}
           </div>
           {{if .Sales}}
           <details class="sales">

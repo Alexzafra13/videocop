@@ -31,6 +31,7 @@ func (s *Server) loadTemplates() error {
 		"fechaISO":    s.fechaISO,
 		"duracion":    duracion,
 		"precio":      precio,
+		"euros":       euros,
 		"precioNum":   func(c int) string { return strings.TrimSuffix(precio(c), " €") },
 		"reloj":       duracion,
 		"previewLens": func() []float64 { return []float64{0, 5, 8, 10, 15, 20, 30} },

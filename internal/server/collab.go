@@ -155,7 +155,23 @@ func (s *Server) handleCollabPanel(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(active, func(i, j int) bool { return active[i].Since.After(active[j].Since) })
 
+	payouts, err := s.store.Payouts(u.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	paid := sumPayouts(payouts)
+	views, err := s.viewStats()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
 	s.render(w, r, "collab.html", http.StatusOK, map[string]any{
+		"Payouts":      payouts,
+		"Paid":         paid,
+		"Pending":      max(totalEarned-paid, 0),
+		"Views":        views,
 		"Videos":       mine,
 		"TotalSales":   totalSales,
 		"TotalRevenue": totalRevenue,
@@ -180,6 +196,9 @@ type collabRow struct {
 	Sales   int
 	Revenue int
 	Earned  int
+	Paid    int
+	Pending int
+	Payouts []store.Payout
 	Has     map[string]bool
 }
 
@@ -232,6 +251,20 @@ func (s *Server) handleCollaboratorsPage(w http.ResponseWriter, r *http.Request)
 			row.Revenue += soldSum[v.ID]
 			row.Earned += share(soldSum[v.ID], c.Share)
 		}
+	}
+	payouts, err := s.store.Payouts(0)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	for _, p := range payouts {
+		if row := byUser[p.UserID]; row != nil {
+			row.Payouts = append(row.Payouts, p)
+			row.Paid += p.AmountCents
+		}
+	}
+	for _, row := range rows {
+		row.Pending = max(row.Earned-row.Paid, 0)
 	}
 	var ready []*store.Video
 	for _, v := range videos {

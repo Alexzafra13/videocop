@@ -302,13 +302,18 @@ func writeCSV(w http.ResponseWriter, name string, header []string, rows [][]stri
 	for _, row := range rows {
 		for i, c := range row {
 			// Evita que Excel interprete un texto como fórmula.
-			if c != "" && strings.ContainsRune("=+-@", rune(c[0])) {
+			if c != "" && strings.ContainsRune("=+-@", rune(c[0])) && !isNumber(c) {
 				row[i] = "'" + c
 			}
 		}
 		cw.Write(row)
 	}
 	cw.Flush()
+}
+
+func isNumber(c string) bool {
+	_, err := strconv.ParseFloat(strings.ReplaceAll(strings.ReplaceAll(c, ".", ""), ",", "."), 64)
+	return err == nil
 }
 
 func euros(cents int) string { return strings.TrimSuffix(precio(cents), " €") }

@@ -108,7 +108,7 @@ func (s *Store) SalesOf(videoIDs []string) ([]Sale, error) {
 	for i, id := range videoIDs {
 		args[i] = id
 	}
-	q := `SELECT p.video_id, u.username, CASE WHEN p.price_cents > 0 THEN p.price_cents ELSE v.price_cents END, p.created_at
+	q := `SELECT p.video_id, v.title, u.username, CASE WHEN p.price_cents > 0 THEN p.price_cents ELSE v.price_cents END, p.created_at
 		FROM purchases p JOIN users u ON u.id = p.user_id JOIN videos v ON v.id = p.video_id
 		WHERE p.video_id IN (?` + strings.Repeat(`, ?`, len(videoIDs)-1) + `)
 		ORDER BY p.created_at DESC`
@@ -121,7 +121,7 @@ func (s *Store) SalesOf(videoIDs []string) ([]Sale, error) {
 	for rows.Next() {
 		var sl Sale
 		var created int64
-		if err := rows.Scan(&sl.VideoID, &sl.Username, &sl.PriceCents, &created); err != nil {
+		if err := rows.Scan(&sl.VideoID, &sl.Title, &sl.Username, &sl.PriceCents, &created); err != nil {
 			return nil, err
 		}
 		sl.CreatedAt = fromUnix(created)

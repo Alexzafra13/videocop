@@ -175,3 +175,56 @@ func TestAdminAccount(t *testing.T) {
 		t.Fatal("debería entrar con el usuario y la contraseña nuevos")
 	}
 }
+
+func TestPayouts(t *testing.T) {
+	e := newEnv(t)
+	e.readyVideo(vid)
+	a, tok := adminClient(e)
+	a.PostForm(e.srv.URL+"/admin/colaboradores", url.Values{"csrf": {tok}, "username": {"marta.colab"}, "password": {"clave-colab-1"}})
+	col, err := e.st.GetUserByUsername("marta.colab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.PostForm(e.srv.URL+"/admin/videos/"+vid, url.Values{"csrf": {tok}, "title": {"Juntas"}, "access": {"buy"}, "price": {"20"},
+		"preview_len": {"8"}, "collabs": {"1"}, "collab": {itoa(col.ID)}, "share_" + itoa(col.ID): {"50"}})
+	e.st.CreateUser("lucas", "clave-lucas-1", false, e.now.AddDate(0, 1, 0))
+	buyer, _ := e.st.GetUserByUsername("lucas")
+	a.PostForm(e.srv.URL+"/admin/users/"+itoa(buyer.ID)+"/purchases", url.Values{"csrf": {tok}, "video": {vid}})
+
+	// Le corresponden 10 €; se le pagan 4.
+	res, _ := a.PostForm(e.srv.URL+"/admin/users/"+itoa(col.ID)+"/payouts", url.Values{"csrf": {tok}, "amount": {"4"}, "note": {"Bizum"}})
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("anotar pago: %d", res.StatusCode)
+	}
+	_, body := e.get(a, "/admin/colaboradores")
+	if !strings.Contains(body, `Pendiente <strong class="money">6 €`) {
+		t.Fatal("debería quedar 6 € pendiente")
+	}
+	// Un suscriptor no puede recibir pagos.
+	if res, _ := a.PostForm(e.srv.URL+"/admin/users/"+itoa(buyer.ID)+"/payouts", url.Values{"csrf": {tok}, "amount": {"4"}}); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("pago a suscriptor: %d", res.StatusCode)
+	}
+
+	c := e.client()
+	e.login(c, "marta.colab", "clave-colab-1")
+	_, body = e.get(c, "/colaborador")
+	if !strings.Contains(body, "Bizum") || !strings.Contains(body, ">6 €<") {
+		t.Fatal("el colaborador debería ver su pago y lo pendiente")
+	}
+	res, csv := e.get(c, "/colaborador/ventas.csv")
+	if res.StatusCode != 200 || !strings.Contains(csv, "Juntas") || !strings.Contains(csv, ";10") || strings.Contains(csv, "lucas") {
+		t.Fatalf("CSV del colaborador: %q", csv)
+	}
+	if res, _ := e.get(c, "/admin/users/"+itoa(col.ID)+"/ventas.csv"); res.StatusCode == 200 {
+		t.Fatal("el colaborador no debe usar la exportación del administrador")
+	}
+	if _, csv := e.get(a, "/admin/users/"+itoa(col.ID)+"/ventas.csv"); !strings.Contains(csv, "lucas") {
+		t.Fatal("el administrador ve el nombre completo")
+	}
+
+	ps, _ := e.st.Payouts(col.ID)
+	res, _ = a.PostForm(e.srv.URL+"/admin/payouts/"+itoa(ps[0].ID)+"/delete", url.Values{"csrf": {tok}})
+	if ps, _ := e.st.Payouts(col.ID); res.StatusCode != http.StatusSeeOther || len(ps) != 0 {
+		t.Fatal("borrar pago")
+	}
+}

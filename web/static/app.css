@@ -827,3 +827,7 @@ html.shielded .player .shield { visibility: visible !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.icon-btn-sm { width: 30px; height: 30px; }
+.icon-btn-sm .i { width: 15px; height: 15px; }
+.sales-list form.inline { margin-left: 6px; }

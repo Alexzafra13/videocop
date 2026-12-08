@@ -119,6 +119,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Colaboradores
 	mux.HandleFunc("GET /colaborador", s.requireCollab(s.handleCollabPanel))
+	mux.HandleFunc("GET /colaborador/ventas.csv", s.requireCollab(s.handleCollabCSV))
 
 	// Administración
 	mux.HandleFunc("GET /admin", s.requireAdmin(s.handleAdmin))
@@ -146,6 +147,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin/colaboradores", s.requireAdmin(s.handleCollaboratorsPage))
 	mux.HandleFunc("POST /admin/colaboradores", s.requireAdmin(s.handleCreateCollaborator))
 	mux.HandleFunc("POST /admin/colaboradores/opciones", s.requireAdmin(s.handleCollabOptions))
+	mux.HandleFunc("POST /admin/users/{id}/payouts", s.requireAdmin(s.handleAddPayout))
+	mux.HandleFunc("POST /admin/payouts/{pid}/delete", s.requireAdmin(s.handleDeletePayout))
+	mux.HandleFunc("GET /admin/users/{id}/ventas.csv", s.requireAdmin(s.handleAdminCollabCSV))
 	mux.HandleFunc("POST /admin/users/{id}/videos", s.requireAdmin(s.handleSetCollabVideos))
 	mux.HandleFunc("GET /admin/cuenta", s.requireAdmin(s.handleAccountPage))
 	mux.HandleFunc("POST /admin/cuenta/usuario", s.requireAdmin(s.handleAccountUsername))

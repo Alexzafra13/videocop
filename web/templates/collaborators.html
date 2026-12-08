@@ -53,7 +53,9 @@
           <div class="acc-sub">
             <span>{{len .Videos}} {{if eq (len .Videos) 1}}vídeo{{else}}vídeos{{end}}</span>
             <span class="sep" aria-hidden="true">·</span><span>{{.Sales}} {{if eq .Sales 1}}venta{{else}}ventas{{end}}</span>
-            <span class="sep" aria-hidden="true">·</span><span>Le corresponde <strong class="money">{{precio .Earned}}</strong> de {{precio .Revenue}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>Le corresponde {{precio .Earned}} de {{precio .Revenue}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>Pagado {{precio .Paid}}</span>
+            <span class="sep" aria-hidden="true">·</span><span>Pendiente <strong class="money{{if not .Pending}} muted{{end}}">{{precio .Pending}}</strong></span>
             <span class="sep" aria-hidden="true">·</span><span>{{hace .LastSeenAt}}</span>
             {{with .Phone}}<span class="wa-mini">{{template "wa-icon"}}{{telefono .}}</span>{{end}}
           </div>
@@ -66,6 +68,26 @@
               <div class="sheet-grip" aria-hidden="true"></div>
               <div class="sheet-title">{{.Username}}</div>
               {{$c := .}}
+              <form method="post" action="/admin/users/{{.ID}}/payouts" class="menu-field">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <label for="po{{.ID}}">Anotar un pago a {{.Username}}</label>
+                <div class="menu-field-row">
+                  <div class="input-suffix"><input id="po{{.ID}}" name="amount" type="text" inputmode="decimal" required value="{{if .Pending}}{{euros .Pending}}{{end}}" placeholder="0,00" autocomplete="off"><span>€</span></div>
+                  <button type="submit" class="btn btn-small">Anotar</button>
+                </div>
+                <input name="note" type="text" maxlength="200" placeholder="Nota (opcional): transferencia, Bizum…" aria-label="Nota del pago">
+                <span class="hint">Pendiente ahora: {{precio .Pending}}. Lo verá en su panel.</span>
+              </form>
+              {{if .Payouts}}
+              <div class="menu-field">
+                <span class="menu-label">Pagos hechos</span>
+                <ul class="sales-list" role="list">
+                  {{range .Payouts}}<li><span class="sales-who">{{if .Note}}{{.Note}}{{else}}Pago{{end}}</span><span class="sales-when">{{fecha .CreatedAt}}</span><span class="sales-price">{{precio .AmountCents}}</span>
+                    <form method="post" action="/admin/payouts/{{.ID}}/delete" class="inline" data-confirm="¿Eliminar este pago anotado?"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="icon-btn icon-btn-danger icon-btn-sm" aria-label="Eliminar pago" title="Eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></form></li>{{end}}
+                </ul>
+              </div>
+              {{end}}
+              <a class="menu-item" href="/admin/users/{{.ID}}/ventas.csv" download>Exportar ventas y pagos a Excel</a>
               <form method="post" action="/admin/users/{{.ID}}/videos" class="menu-field purchases">
                 <input type="hidden" name="csrf" value="{{$.CSRF}}">
                 <span class="menu-label">Vídeos en los que participa</span>
