@@ -117,6 +117,21 @@ func TestConvertEndToEnd(t *testing.T) {
 			t.Fatalf("vista previa de %s demasiado corta: %v", id, d)
 		}
 	}
+	// Miniaturas en HD y 16:9, también si el vídeo no lo es.
+	for _, id := range []string{"aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"} {
+		if !w.thumbUpToDate(id) {
+			t.Fatalf("la miniatura de %s debería ser de %dx%d", id, ThumbW, ThumbH)
+		}
+	}
+	// Una miniatura antigua se rehace a partir del HLS cifrado.
+	os.WriteFile(w.ThumbPath("aaaaaaaaaaaaaaaa"), []byte("vieja"), 0o644)
+	w.RequestThumb("aaaaaaaaaaaaaaaa")
+	for !w.thumbUpToDate("aaaaaaaaaaaaaaaa") {
+		if time.Now().After(deadline) {
+			t.Fatal("no se rehízo la miniatura")
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 	// Vista previa elegida a mano: 2 s desde el segundo 5.
 	st.SetPreview("aaaaaaaaaaaaaaaa", 5, 2)
 	if err := w.makePreview(ctx, "aaaaaaaaaaaaaaaa"); err != nil {

@@ -38,6 +38,7 @@ Para actualizar: `cd ~/videocop && git pull && sudo docker compose up -d --build
 - **Vistas previas** automáticas, o eligiendo tú el momento y la duración.
 - **Cuentas de colaborador** para quien hace vídeos contigo: solo ven sus propios vídeos, completos, y, en su panel, cuántas veces se han comprado, lo que les corresponde según su porcentaje y los suscriptores activos (con los nombres ocultos en parte, si quieres).
 - Subida de vídeos con barra de progreso; se convierten solos a varias calidades.
+- Miniaturas en HD y siempre en 16:9: los vídeos grabados en vertical se ven enteros sobre un fondo desenfocado, como en las webs de vídeos.
 
 **Protección del contenido**
 - Vídeo cifrado (AES-128, una clave por vídeo) que solo se entrega a sesiones con acceso vigente; al caducar, se corta en segundos.

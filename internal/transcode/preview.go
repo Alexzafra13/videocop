@@ -3,12 +3,15 @@ package transcode
 import (
 	"context"
 	"fmt"
+	"image/jpeg"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	"plataforma/internal/store"
 )
 
 // Vistas previas: un clip corto (unos segundos), en calidad media y sin cifrar,
@@ -31,34 +34,24 @@ func (w *Worker) RequestPreview(id string) {
 	}()
 }
 
-func (w *Worker) makePreview(ctx context.Context, id string) error {
-	v, err := w.store.GetVideo(id)
-	if err != nil || !v.Ready() {
-		return nil // borrado o sin convertir
-	}
-	start, length := v.PreviewAt()
-	dst := w.PreviewPath(id)
-	if length <= 0 {
-		os.Remove(dst)
-		return w.store.SetPreviewReady(id, false)
-	}
-
-	// La variante de más calidad es la primera (v0).
-	src := filepath.Join(w.HLSDir(id), "v0", "index.m3u8")
+// localPlaylist copia la lista HLS de más calidad (v0) a un directorio temporal
+// con la clave en un archivo local, para que FFmpeg pueda leer el vídeo cifrado.
+func (w *Worker) localPlaylist(v *store.Video) (string, func(), error) {
+	src := filepath.Join(w.HLSDir(v.ID), "v0", "index.m3u8")
 	pl, err := os.ReadFile(src)
 	if err != nil {
-		return err
+		return "", nil, err
 	}
-	tmpDir, err := os.MkdirTemp(filepath.Join(w.dataDir, "tmp"), "prev-")
+	tmpDir, err := os.MkdirTemp(filepath.Join(w.dataDir, "tmp"), "hls-")
 	if err != nil {
-		return err
+		return "", nil, err
 	}
-	defer os.RemoveAll(tmpDir)
+	cleanup := func() { os.RemoveAll(tmpDir) }
 	keyFile := filepath.Join(tmpDir, "key")
 	if err := os.WriteFile(keyFile, v.Key, 0o600); err != nil {
-		return err
+		cleanup()
+		return "", nil, err
 	}
-	// Copia de la lista con la clave local y rutas absolutas a los trozos.
 	segDir := filepath.Dir(src)
 	lines := strings.Split(string(pl), "\n")
 	for i, l := range lines {
@@ -76,18 +69,83 @@ func (w *Worker) makePreview(ctx context.Context, id string) error {
 	}
 	local := filepath.Join(tmpDir, "index.m3u8")
 	if err := os.WriteFile(local, []byte(strings.Join(lines, "\n")), 0o600); err != nil {
-		return err
+		cleanup()
+		return "", nil, err
+	}
+	return local, cleanup, nil
+}
+
+var hlsInput = []string{"-allowed_extensions", "ALL", "-protocol_whitelist", "file,crypto,data"}
+
+// thumbUpToDate indica si la miniatura ya tiene el tamaño actual.
+func (w *Worker) thumbUpToDate(id string) bool {
+	f, err := os.Open(w.ThumbPath(id))
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	c, err := jpeg.DecodeConfig(f)
+	return err == nil && c.Width == ThumbW && c.Height == ThumbH
+}
+
+// RequestThumb rehace la miniatura a partir del vídeo ya convertido, en segundo plano.
+func (w *Worker) RequestThumb(id string) {
+	go func() {
+		w.previewMu.Lock()
+		defer w.previewMu.Unlock()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		v, err := w.store.GetVideo(id)
+		if err != nil || !v.Ready() {
+			return
+		}
+		local, cleanup, err := w.localPlaylist(v)
+		if err != nil {
+			w.log.Warn("no se pudo rehacer la miniatura", "id", id, "err", err)
+			return
+		}
+		defer cleanup()
+		tmp := filepath.Join(filepath.Dir(local), "thumb.jpg")
+		if err := makeThumb(ctx, local, tmp, v.Duration, hlsInput...); err != nil {
+			w.log.Warn("no se pudo rehacer la miniatura", "id", id, "err", err)
+			return
+		}
+		if err := os.Rename(tmp, w.ThumbPath(id)); err != nil {
+			w.log.Warn("no se pudo guardar la miniatura", "id", id, "err", err)
+			return
+		}
+		w.log.Info("miniatura actualizada", "id", id)
+	}()
+}
+
+func (w *Worker) makePreview(ctx context.Context, id string) error {
+	v, err := w.store.GetVideo(id)
+	if err != nil || !v.Ready() {
+		return nil // borrado o sin convertir
+	}
+	start, length := v.PreviewAt()
+	dst := w.PreviewPath(id)
+	if length <= 0 {
+		os.Remove(dst)
+		return w.store.SetPreviewReady(id, false)
 	}
 
+	local, cleanup, err := w.localPlaylist(v)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	tmpDir := filepath.Dir(local)
+
 	out := filepath.Join(tmpDir, "preview.mp4")
-	args := []string{"-hide_banner", "-nostdin", "-y",
-		"-allowed_extensions", "ALL", "-protocol_whitelist", "file,crypto,data",
+	args := append([]string{"-hide_banner", "-nostdin", "-y"}, hlsInput...)
+	args = append(args,
 		"-ss", strconv.FormatFloat(start, 'f', 2, 64), "-i", local,
 		"-t", strconv.FormatFloat(length, 'f', 2, 64),
 		"-vf", "scale=w='if(gt(iw,ih),-2,480)':h='if(gt(iw,ih),480,-2)'",
 		"-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
 		"-c:a", "aac", "-b:a", "96k", "-ac", "2",
-		"-movflags", "+faststart", out}
+		"-movflags", "+faststart", out)
 	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 	if b, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%v: %s", err, lastLines(string(b), 3))

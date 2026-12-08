@@ -704,25 +704,31 @@ html.shielded .player .shield { visibility: visible !important; }
   /* Galería: destacado a todo el ancho y lista compacta. */
   .gallery { padding-top: 0; }
   .gallery .renew { margin-top: 16px; }
-  .hero { margin: 0 calc(-1 * max(16px, var(--safe-l))) 28px; border-radius: 0; }
-  .hero-media { aspect-ratio: 4 / 5; max-height: 72vh; }
+  /* Como en las webs de vídeos: imagen 16:9 de borde a borde y el texto debajo. */
+  .hero { margin: 0 calc(-1 * max(16px, var(--safe-l))) 30px; border-radius: 0; background: none; }
+  .hero-media { aspect-ratio: 16 / 9; max-height: none; background: #000; }
   .unlock { padding: 22px 18px; }
   .unlock-actions { flex-direction: column; }
   .unlock-actions .btn { width: 100%; min-width: 0; }
-  .hero::after { background: linear-gradient(180deg, rgba(9, 9, 11, .35) 0%, transparent 25%, transparent 45%, rgba(9, 9, 11, .7) 70%, var(--bg) 100%); }
-  .hero-body { padding: 20px max(16px, var(--safe-l)) 22px; }
-  .hero-title { font-size: 28px; }
-  .play-chip { height: 46px; padding: 0 22px 0 18px; font-size: 16px; }
+  .hero::after { display: none; }
+  .hero-body { position: static; padding: 14px max(16px, var(--safe-r)) 0 max(16px, var(--safe-l)); gap: 10px; }
+  .hero-title { font-size: 21px; line-height: 1.25; text-shadow: none; }
+  .play-chip { height: 42px; padding: 0 20px 0 16px; font-size: 15px; }
+  .eyebrow { font-size: 10px; padding: 3px 9px; }
   .renew { flex-wrap: wrap; }
   .renew .btn { width: 100%; height: 42px; }
 
-  .vlist { grid-template-columns: 1fr; gap: 14px; }
-  .vlist .vcard { flex-direction: row; align-items: center; gap: 14px; }
-  .vlist .thumb { width: 44%; max-width: 200px; flex: none; border-radius: 12px; }
-  .vlist .vcard-title { font-size: 15px; }
+  /* Lista: miniaturas grandes a todo el ancho con el título debajo. */
+  .vlist { grid-template-columns: 1fr; gap: 24px; }
+  .vlist .vcard { gap: 10px; }
+  .vlist .thumb { border-radius: 12px; }
+  .vlist .vcard-title { font-size: 15.5px; }
   .vlist .badge-new { left: 6px; top: 6px; font-size: 10px; padding: 2px 6px; }
   .vlist .badge-time { right: 6px; bottom: 6px; font-size: 11px; }
   .vlist-compact { grid-template-columns: 1fr; }
+  .vlist-compact .vcard { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .vlist-compact .thumb { width: 44%; max-width: 200px; flex: none; }
+  .vlist-compact .vcard-title { font-size: 14px; }
 
   /* Reproductor: de borde a borde y fijo arriba al bajar. */
   .watch .topbar { position: relative; }
@@ -748,11 +754,15 @@ html.shielded .player .shield { visibility: visible !important; }
   .card { padding: 18px; }
 }
 
+@media (min-width: 520px) and (max-width: 720px) {
+  .vlist:not(.vlist-compact) { grid-template-columns: repeat(2, 1fr); gap: 22px 14px; }
+}
+
 @media (max-width: 420px) {
   .acc .acc-main { flex-basis: calc(100% - 56px); }
   .acc .acc-actions { width: 100%; justify-content: flex-end; padding-left: 52px; }
   .acc .acc-actions .inline:has(.btn) { margin-right: auto; }
-  .hero-title { font-size: 25px; }
+  .hero-title { font-size: 20px; }
   .time .t-sep, .time .t-dur { display: none; }
 }
 

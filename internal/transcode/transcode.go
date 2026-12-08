@@ -101,6 +101,10 @@ func (w *Worker) Start(ctx context.Context) {
 			if !v.PreviewReady && v.PreviewLen > 0 {
 				w.RequestPreview(v.ID)
 			}
+			// Miniaturas de versiones anteriores (640 px, sin ajustar a 16:9).
+			if !w.thumbUpToDate(v.ID) {
+				w.RequestThumb(v.ID)
+			}
 		}
 	}
 	go func() {
@@ -393,15 +397,28 @@ func runFFmpeg(ctx context.Context, args []string, duration float64, onProgress 
 	return nil
 }
 
-func makeThumb(ctx context.Context, src, dst string, duration float64) error {
+// Miniaturas: siempre 1280×720 (16:9) y nítidas. Si el vídeo no es 16:9 (por
+// ejemplo, grabado en vertical con el móvil), se ve entero en el centro sobre
+// un fondo desenfocado del propio vídeo, como en las webs de vídeos.
+const (
+	ThumbW = 1280
+	ThumbH = 720
+)
+
+var thumbFilter = fmt.Sprintf("split[a][b];"+
+	"[a]scale=%[1]d:%[2]d:force_original_aspect_ratio=increase,crop=%[1]d:%[2]d,boxblur=24:2,eq=brightness=-0.12[bg];"+
+	"[b]scale=%[1]d:%[2]d:force_original_aspect_ratio=decrease[fg];"+
+	"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1", ThumbW, ThumbH)
+
+func makeThumb(ctx context.Context, src, dst string, duration float64, extra ...string) error {
 	at := duration * 0.1
 	if at > 30 {
 		at = 30
 	}
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-nostdin", "-y",
-		"-ss", strconv.FormatFloat(at, 'f', 2, 64), "-i", src,
-		"-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "4", dst)
-	out, err := cmd.CombinedOutput()
+	args := append([]string{"-hide_banner", "-nostdin", "-y"}, extra...)
+	args = append(args, "-ss", strconv.FormatFloat(at, 'f', 2, 64), "-i", src,
+		"-frames:v", "1", "-filter_complex", thumbFilter, "-q:v", "3", dst)
+	out, err := exec.CommandContext(ctx, "ffmpeg", args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%v: %s", err, lastLines(string(out), 2))
 	}
