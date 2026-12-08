@@ -30,7 +30,8 @@
 </html>
 {{end}}
 
-{{define "brand"}}<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="brand-name">{{.}}</span>{{end}}
+{{define "brand"}}<picture class="brand-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
+{{define "authlogo"}}<picture class="auth-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
 
 {{define "wa-icon"}}<svg class="i" aria-hidden="true"><use href="#i-wa"/></svg>{{end}}
 
