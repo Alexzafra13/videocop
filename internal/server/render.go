@@ -74,7 +74,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 		data = map[string]any{}
 	}
 	// Las pantallas de acceso van sin barra superior.
-	data["NoHeader"] = page == "login.html" || page == "setup.html"
+	data["NoHeader"] = page == "login.html" || page == "setup.html" || page == "age.html"
 	data["Site"] = s.site()
 	data["Contact"] = s.contactNote()
 	data["Theme"] = themeColor

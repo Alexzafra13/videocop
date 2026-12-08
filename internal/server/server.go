@@ -103,6 +103,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /login", s.handleLoginPage)
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("POST /logout", s.requireUser(s.handleLogout))
+	mux.HandleFunc("POST /edad", s.handleAgeConfirm)
+	mux.HandleFunc("GET /legal/{doc}", s.handleLegal)
 
 	// Suscriptores (y administrador)
 	mux.HandleFunc("GET /{$}", s.requireUser(s.handleGallery))
@@ -134,6 +136,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/videos/{id}", s.requireAdmin(s.handleEditVideo))
 	mux.HandleFunc("POST /admin/videos/{id}/retry", s.requireAdmin(s.handleRetryVideo))
 	mux.HandleFunc("POST /admin/videos/{id}/delete", s.requireAdmin(s.handleDeleteVideo))
+	mux.HandleFunc("POST /admin/videos/{id}/consents", s.requireAdminUpload(s.handleAddConsent))
+	mux.HandleFunc("GET /admin/consents/{cid}", s.requireAdmin(s.handleGetConsent))
+	mux.HandleFunc("POST /admin/consents/{cid}/delete", s.requireAdmin(s.handleDeleteConsent))
 	mux.HandleFunc("GET /admin/api/videos", s.requireAdmin(s.handleVideoStatus))
 	mux.HandleFunc("GET /admin/colaboradores", s.requireAdmin(s.handleCollaboratorsPage))
 	mux.HandleFunc("POST /admin/colaboradores", s.requireAdmin(s.handleCreateCollaborator))

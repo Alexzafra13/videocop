@@ -229,6 +229,7 @@
           <div class="acc-name">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
           <div class="acc-sub">
             {{if eq .Status "ready"}}<span>{{duracion .Duration}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>
+              {{if not (index $.DocCounts .ID)}}<a class="tag tag-warn" href="/admin/videos/{{.ID}}#consentimientos" title="Sin documentos de consentimiento">Sin consentimiento</a>{{end}}
               {{if eq .Access "buy"}}<span class="tag tag-buy">Venta · {{precio .PriceCents}}</span>{{else if eq .Access "both"}}<span class="tag tag-buy">Suscripción + venta · {{precio .PriceCents}}</span>{{end}}
             {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>
             {{else if eq .Status "queued"}}<span class="tag">En cola</span>

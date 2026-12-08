@@ -95,6 +95,7 @@ func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 		"SiteValue":     s.site(),
 		"ContactValue":  s.contactNote(),
 		"WhatsAppValue": prettyPhone(s.whatsappNumber()),
+		"Legal":         s.legalValues(),
 		"Saved":         r.URL.Query().Has("ok"),
 	})
 }
@@ -119,6 +120,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			"SiteValue":     site,
 			"ContactValue":  contact,
 			"WhatsAppValue": waRaw,
+			"Legal":         s.legalValues(),
 		})
 		return
 	}
@@ -137,5 +139,14 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	s.siteName.Store(site)
 	s.contact.Store(contact)
+	if problem, err := s.saveLegal(r); err != nil {
+		s.serverError(w, r, err)
+		return
+	} else if problem != "" {
+		s.render(w, r, "settings.html", http.StatusBadRequest, map[string]any{
+			"Error": problem, "SiteValue": site, "ContactValue": contact, "WhatsAppValue": waRaw, "Legal": s.legalValues(),
+		})
+		return
+	}
 	redirect(w, r, "/admin/ajustes?ok=1")
 }

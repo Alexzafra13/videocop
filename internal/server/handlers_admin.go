@@ -39,6 +39,11 @@ var notices = map[string]string{
 	"colab-videos":   "Vídeos del colaborador guardados.",
 }
 
+var editNotices = map[string]string{
+	"doc":         "Documento guardado.",
+	"doc-borrado": "Documento eliminado.",
+}
+
 type subscriberRow struct {
 	*store.User
 	Expired   bool
@@ -121,7 +126,13 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	if disabled > 0 {
 		summary += " · " + plural(disabled, "desactivada", "desactivadas")
 	}
+	docCounts, err := s.store.ConsentCounts()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "admin.html", http.StatusOK, map[string]any{
+		"DocCounts":       docCounts,
 		"Subscribers":     rows,
 		"Summary":         summary,
 		"Active":          active,
@@ -488,7 +499,15 @@ func (s *Server) handleEditVideoPage(w http.ResponseWriter, r *http.Request) {
 		pct, on := shares[c.ID]
 		opts = append(opts, opt{User: c, On: on, Share: pct})
 	}
-	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{"Video": v, "Collabs": opts})
+	docs, err := s.store.ListConsents(v.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{
+		"Video": v, "Collabs": opts, "Consents": docs, "ConsentKinds": consentKinds,
+		"Notice": editNotices[r.URL.Query().Get("ok")],
+	})
 }
 
 func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
@@ -596,11 +615,13 @@ func (s *Server) handleDeleteVideo(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	docs := s.store.ConsentFiles(v.ID)
 	if err := s.store.DeleteVideo(v.ID); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	s.worker.Remove(v.ID, v.SourceName)
+	s.removeConsentFiles(docs)
 	redirect(w, r, "/admin?ok=video-borrado#videos")
 }
 

@@ -160,6 +160,10 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/")
 		return
 	}
+	if !s.ageConfirmed(r) {
+		s.render(w, r, "age.html", http.StatusOK, nil)
+		return
+	}
 	data := map[string]any{}
 	q := r.URL.Query()
 	switch {

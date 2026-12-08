@@ -5,6 +5,7 @@
 <main class="wrap page narrow">
   <a class="back" href="/admin#videos"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver al panel</a>
   <h1>Editar vídeo</h1>
+  {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
   {{if .Video.Ready}}<div class="edit-thumb"><img src="/thumb/{{.Video.ID}}" alt=""></div>{{end}}
   <form method="post" action="/admin/videos/{{.Video.ID}}" class="stack">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -72,5 +73,50 @@
       {{if .Video.Ready}}<a class="btn" href="/v/{{.Video.ID}}">Ver vídeo</a>{{end}}
     </div>
   </form>
+
+  <section class="card stack consents" id="consentimientos">
+    <h2 class="card-title"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Consentimientos</h2>
+    <p class="hint">Guarda aquí, por cada persona que aparece en el vídeo, su consentimiento firmado y una prueba de que es mayor de edad (DNI o pasaporte). Solo los ves tú: nunca se muestran en la web.</p>
+    {{if .Consents}}
+    <ul class="doc-list" role="list">
+      {{range .Consents}}
+      <li>
+        <div class="doc-main">
+          <a class="doc-name" href="/admin/consents/{{.ID}}">{{.Person}}</a>
+          <span class="hint">{{index $.ConsentKinds .Kind}} · {{.OrigName}} · {{fecha .CreatedAt}}</span>
+        </div>
+        <form method="post" action="/admin/consents/{{.ID}}/delete" data-confirm="¿Eliminar este documento de {{.Person}}?">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button type="submit" class="icon-btn icon-btn-danger" aria-label="Eliminar documento" title="Eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}<p class="alert alert-info">Este vídeo aún no tiene documentos.</p>{{end}}
+    <form method="post" action="/admin/videos/{{.Video.ID}}/consents" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="grid-2">
+        <div class="field">
+          <label for="cperson">Persona</label>
+          <input id="cperson" name="person" type="text" required maxlength="120" placeholder="Nombre y apellidos" autocomplete="off" list="cpeople">
+          <datalist id="cpeople">{{range .Collabs}}<option value="{{.Username}}">{{end}}</datalist>
+        </div>
+        <div class="field">
+          <label for="ckind">Tipo</label>
+          <select id="ckind" name="kind">
+            <option value="consentimiento">Consentimiento firmado</option>
+            <option value="identidad">Documento de identidad</option>
+            <option value="otro">Otro documento</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cfile">Archivo</label>
+        <input id="cfile" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,image/*,application/pdf">
+        <span class="hint">PDF, foto o Word, hasta 25 MB.</span>
+      </div>
+      <div><button type="submit" class="btn">Guardar documento</button></div>
+    </form>
+  </section>
 </main>
 {{end}}

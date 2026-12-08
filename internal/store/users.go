@@ -20,6 +20,8 @@ type User struct {
 	Alert      string    // aviso de actividad sospechosa (intento de descarga), vacío si no hay
 	AlertAt    time.Time // cuándo se detectó por última vez
 	Role       string    // RoleSubscriber o RoleCollaborator (los administradores usan IsAdmin)
+	TOTPOn     bool      // verificación en dos pasos activada
+	TOTPSecret string    // secreto TOTP (base32); pendiente de confirmar si TOTPOn es false
 	hash       string
 }
 
@@ -54,13 +56,14 @@ func (u *User) PurchaseOnly() bool { return !u.IsAdmin && !u.IsCollab() && u.Exp
 // tiempo de respuesta no revele si un nombre de usuario existe.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("contraseña-de-relleno"), bcrypt.DefaultCost)
 
-const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone, alert, alert_at, role`
+const userCols = `id, username, password_hash, is_admin, expires_at, disabled, created_at, last_seen_at, phone, alert, alert_at, role, totp_secret, totp_on`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
-	var isAdmin, disabled int
+	var isAdmin, disabled, totpOn int
 	var exp, created, seen, alertAt int64
-	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone, &u.Alert, &alertAt, &u.Role); err != nil {
+	if err := row.Scan(&u.ID, &u.Username, &u.hash, &isAdmin, &exp, &disabled, &created, &seen, &u.Phone, &u.Alert, &alertAt, &u.Role,
+		&u.TOTPSecret, &totpOn); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -72,6 +75,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u.CreatedAt = fromUnix(created)
 	u.LastSeenAt = fromUnix(seen)
 	u.AlertAt = fromUnix(alertAt)
+	u.TOTPOn = totpOn == 1
 	return &u, nil
 }
 

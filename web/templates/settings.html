@@ -32,6 +32,20 @@
         <span class="hint">Se ve debajo del formulario para entrar, también cuando a alguien se le ha terminado el acceso.</span>
       </div>
     </div>
+    <div class="card stack">
+      <h2 class="card-title">Textos legales</h2>
+      <p class="hint">Se enlazan desde el aviso de mayoría de edad, la pantalla de entrada y la cuenta de cada suscriptor. Vienen con una plantilla orientativa: revísala y complétala con tus datos (nombre o razón social y forma de contacto). Lo ideal es que la revise un asesor.</p>
+      <div class="field">
+        <label for="lt">Condiciones de uso</label>
+        <textarea id="lt" name="legal_terms" rows="10" maxlength="30000">{{index .Legal "legal_terms"}}</textarea>
+        <span class="hint"><a href="/legal/condiciones" target="_blank" rel="noopener">Ver cómo queda</a></span>
+      </div>
+      <div class="field">
+        <label for="lp">Política de privacidad</label>
+        <textarea id="lp" name="legal_privacy" rows="10" maxlength="30000">{{index .Legal "legal_privacy"}}</textarea>
+        <span class="hint"><a href="/legal/privacidad" target="_blank" rel="noopener">Ver cómo queda</a></span>
+      </div>
+    </div>
     <div><button type="submit" class="btn btn-primary btn-lg">Guardar cambios</button></div>
   </form>
 </main>

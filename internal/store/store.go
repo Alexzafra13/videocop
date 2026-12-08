@@ -59,7 +59,11 @@ CREATE TABLE IF NOT EXISTS users (
 	phone         TEXT NOT NULL DEFAULT '',
 	alert         TEXT NOT NULL DEFAULT '',
 	alert_at      INTEGER NOT NULL DEFAULT 0,
-	role          TEXT NOT NULL DEFAULT ''
+	role          TEXT NOT NULL DEFAULT '',
+	totp_secret   TEXT NOT NULL DEFAULT '',
+	totp_on       INTEGER NOT NULL DEFAULT 0,
+	totp_last     INTEGER NOT NULL DEFAULT 0,
+	recovery      TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (
 	token_hash   TEXT PRIMARY KEY,
@@ -104,6 +108,17 @@ CREATE TABLE IF NOT EXISTS video_collaborators (
 	PRIMARY KEY (video_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS video_collaborators_user ON video_collaborators(user_id);
+CREATE TABLE IF NOT EXISTS consents (
+	id         INTEGER PRIMARY KEY,
+	video_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	person     TEXT NOT NULL,
+	kind       TEXT NOT NULL,
+	file       TEXT NOT NULL,
+	orig_name  TEXT NOT NULL DEFAULT '',
+	size       INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS consents_video ON consents(video_id);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
@@ -120,6 +135,10 @@ func (s *Store) migrate() error {
 		{"users", "alert", "TEXT NOT NULL DEFAULT ''"},
 		{"users", "alert_at", "INTEGER NOT NULL DEFAULT 0"},
 		{"users", "role", "TEXT NOT NULL DEFAULT ''"},
+		{"users", "totp_secret", "TEXT NOT NULL DEFAULT ''"},
+		{"users", "totp_on", "INTEGER NOT NULL DEFAULT 0"},
+		{"users", "totp_last", "INTEGER NOT NULL DEFAULT 0"},
+		{"users", "recovery", "TEXT NOT NULL DEFAULT ''"},
 		{"purchases", "price_cents", "INTEGER NOT NULL DEFAULT 0"},
 		{"videos", "access", "TEXT NOT NULL DEFAULT 'sub'"},
 		{"videos", "price_cents", "INTEGER NOT NULL DEFAULT 0"},

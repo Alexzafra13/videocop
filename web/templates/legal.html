@@ -1,0 +1,9 @@
+{{define "title"}}{{.Heading}} · {{.Site}}{{end}}
+{{define "content"}}
+<main class="wrap page narrow">
+  <a class="back" href="/" data-back><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver</a>
+  <h1>{{.Heading}}</h1>
+  <div class="legal-text">{{.Text}}</div>
+  <p class="hint legal-links"><a href="/legal/condiciones">Condiciones de uso</a> · <a href="/legal/privacidad">Política de privacidad</a></p>
+</main>
+{{end}}

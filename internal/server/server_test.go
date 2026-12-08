@@ -29,6 +29,7 @@ type testEnv struct {
 	st     *store.Store
 	worker *transcode.Worker
 	now    *time.Time
+	dir    string
 }
 
 func newEnv(t *testing.T) *testEnv {
@@ -65,11 +66,14 @@ func newEnvWith(t *testing.T, withAdmin bool) *testEnv {
 	}
 	hs := httptest.NewServer(s.Handler())
 	t.Cleanup(func() { hs.Close(); st.Close() })
-	return &testEnv{t: t, srv: hs, st: st, worker: w, now: &now}
+	return &testEnv{t: t, srv: hs, st: st, worker: w, now: &now, dir: dir}
 }
 
 func (e *testEnv) client() *http.Client {
 	jar, _ := cookiejar.New(nil)
+	// Ya ha confirmado ser mayor de edad (el aviso se prueba en TestAgeGate).
+	u, _ := url.Parse(e.srv.URL)
+	jar.SetCookies(u, []*http.Cookie{{Name: ageCookie, Value: "1", Path: "/"}})
 	return &http.Client{
 		Jar: jar,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {

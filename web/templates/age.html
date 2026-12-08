@@ -1,0 +1,18 @@
+{{define "title"}}Contenido para adultos · {{.Site}}{{end}}
+{{define "bodyclass"}}auth-page{{end}}
+{{define "content"}}
+<main class="auth">
+  <div class="auth-glow" aria-hidden="true"></div>
+  <div class="auth-box age-box">
+    {{template "authlogo" .Site}}
+    <span class="age-badge" aria-hidden="true">18+</span>
+    <h1>Contenido para adultos</h1>
+    <p class="auth-lead">Esta web contiene material sexual explícito. Solo pueden entrar personas mayores de 18 años.</p>
+    <form method="post" action="/edad" class="stack">
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Soy mayor de 18 años · Entrar</button>
+    </form>
+    <a class="btn btn-ghost btn-block age-exit" href="https://www.google.com" rel="noreferrer">Salir</a>
+    <p class="age-terms">Al entrar confirmas que eres mayor de edad y aceptas las <a href="/legal/condiciones">condiciones de uso</a> y la <a href="/legal/privacidad">política de privacidad</a>.</p>
+  </div>
+</main>
+{{end}}

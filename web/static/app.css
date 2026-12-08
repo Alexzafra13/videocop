@@ -298,6 +298,25 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75); }
 .auth h1 { font-size: 30px; letter-spacing: -0.03em; }
 .auth-lead { margin: 8px 0 28px; color: var(--muted); }
 .auth .btn-block[type="submit"] { margin-top: 6px; }
+.auth-links, .age-terms, .sheet-legal { font-size: 12.5px; color: var(--dim); text-align: center; }
+.auth-links { position: relative; z-index: 1; margin-top: 8px; }
+.auth-links a, .age-terms a, .sheet-legal a, .legal-links a { text-decoration: underline; text-underline-offset: 2px; }
+.age-box { text-align: center; }
+.age-box .auth-logo { margin-left: auto; margin-right: auto; }
+.age-badge { display: inline-grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 16px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent-text); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+.age-exit { margin-top: 10px; }
+.age-terms { margin-top: 20px; line-height: 1.5; }
+.legal-text { margin-top: 18px; white-space: pre-line; line-height: 1.65; color: var(--text-2); font-size: 15px; }
+.legal-links { margin-top: 28px; }
+.consents { margin-top: 32px; }
+.card-title .i-shield, .consents .card-title .i { color: var(--accent-text); }
+.doc-list { list-style: none; margin: 0; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); }
+.doc-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.doc-list li + li { border-top: 1px solid var(--line); }
+.doc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.doc-name { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.doc-main .hint { overflow-wrap: anywhere; }
+a.tag-warn:hover { color: #FFE0A8; }
 .auth-foot { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--muted); }
 .auth-legal { position: relative; z-index: 1; margin-top: 36px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
 .auth-legal .i { width: 14px; height: 14px; }
