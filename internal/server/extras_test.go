@@ -91,7 +91,7 @@ func TestWhatsAppRenewal(t *testing.T) {
 	c := e.client()
 	e.login(c, "nora", "clave-nora-1")
 	_, body = e.get(c, "/")
-	if !strings.Contains(body, "Tu acceso termina en") || !strings.Contains(body, "soy%20nora") {
+	if !strings.Contains(body, "Tu suscripción finaliza en") || !strings.Contains(body, "soy%20nora") {
 		t.Fatal("la galería debería avisar de la renovación con el mensaje de WhatsApp ya escrito")
 	}
 	// Y en el panel aparece el botón para avisarle.
