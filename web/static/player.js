@@ -119,9 +119,31 @@
     root.classList.remove("waiting");
   }
 
+  // Por dónde iba: lo guarda el servidor (sirve en otro dispositivo) y este navegador.
+  var serverPos = parseFloat(root.getAttribute("data-resume") || "0") || 0;
+  var csrf = root.getAttribute("data-csrf") || "";
+  var progressURL = "/v/" + (src.split("/")[2] || "") + "/progreso";
+  var lastSent = -1;
+  function sendProgress(beacon) {
+    if (!csrf || !video.duration) return;
+    var pos = video.ended ? 0 : Math.floor(video.currentTime);
+    if (pos === lastSent) return;
+    lastSent = pos;
+    var body = new FormData();
+    body.append("csrf", csrf);
+    body.append("pos", String(pos));
+    if (beacon && navigator.sendBeacon) { navigator.sendBeacon(progressURL, body); return; }
+    try { fetch(progressURL, { method: "POST", body: body, credentials: "same-origin", keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+  setInterval(function () { if (!video.paused) sendProgress(false); }, 15000);
+  video.addEventListener("pause", function () { sendProgress(false); });
+  video.addEventListener("ended", function () { sendProgress(false); });
+  window.addEventListener("pagehide", function () { sendProgress(true); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) sendProgress(true); });
+
   function resume() {
     try {
-      var t = parseFloat(localStorage.getItem(videoKey));
+      var t = serverPos || parseFloat(localStorage.getItem(videoKey));
       if (t > 10 && video.duration && t < video.duration - 15) video.currentTime = t;
     } catch (e) {}
   }

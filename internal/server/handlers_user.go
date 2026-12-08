@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -36,17 +38,39 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		query = string([]rune(query)[:100])
 	}
 	tag := strings.ToLower(strings.TrimSpace(q.Get("tag")))
+	view := q.Get("ver")
+	if view != "favoritos" && view != "compras" {
+		view = ""
+	}
 	tags := popularTags(videos, 24)
 	total := len(videos)
-	videos = filterVideos(videos, query, tag)
-	cs, err := s.cards(u, videos)
+	all, err := s.cards(u, videos)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	filtering := query != "" || tag != ""
+	hasFavs, hasBought := false, false
+	for _, c := range all {
+		hasFavs = hasFavs || c.Fav
+		hasBought = hasBought || c.Owned
+	}
+	videos = filterVideos(videos, query, tag)
+	keep := map[string]bool{}
+	for _, v := range videos {
+		keep[v.ID] = true
+	}
+	var cs []card
+	for _, c := range all {
+		if keep[c.ID] && (view == "" || view == "favoritos" && c.Fav || view == "compras" && c.Owned) {
+			cs = append(cs, c)
+		}
+	}
+	filtering := query != "" || tag != "" || view != ""
 	data := map[string]any{"Oldest": oldest, "Videos": cs, "Query": query, "Tag": tag, "Tags": tags,
-		"Filtering": filtering, "Total": total}
+		"Filtering": filtering, "Total": total, "View": view, "HasFavs": hasFavs, "HasBought": hasBought}
+	if !filtering {
+		data["Continue"] = s.continueWatching(u, all)
+	}
 	// En orden de novedad, el último vídeo se destaca arriba.
 	if !oldest && !filtering && len(cs) > 0 {
 		data["Featured"] = cs[0]
@@ -55,6 +79,83 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		data["Rest"] = cs
 	}
 	s.render(w, r, "gallery.html", http.StatusOK, data)
+}
+
+// continueWatching devuelve los vídeos empezados, el último visto primero.
+func (s *Server) continueWatching(u *store.User, cs []card) []card {
+	_, at, err := s.store.Progress(u.ID)
+	if err != nil || len(at) == 0 {
+		return nil
+	}
+	var out []card
+	for _, c := range cs {
+		if c.Progress > 0 && !c.Locked {
+			out = append(out, c)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return at[out[i].ID].After(at[out[j].ID]) })
+	if len(out) > 12 {
+		out = out[:12]
+	}
+	return out
+}
+
+// handleProgress guarda por dónde va el vídeo (lo envía el reproductor).
+func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	u := sessionFrom(r).User
+	if !videoIDRe.MatchString(id) || !s.mayList(u, id) {
+		http.NotFound(w, r)
+		return
+	}
+	v, err := s.store.GetVideo(id)
+	if err != nil || v.IsAlbum() {
+		http.NotFound(w, r)
+		return
+	}
+	pos, err := strconv.ParseFloat(r.PostFormValue("pos"), 64)
+	if err != nil || pos < 0 || pos > v.Duration+5 {
+		http.Error(w, "Posición no válida", http.StatusBadRequest)
+		return
+	}
+	// Al principio o casi al final cuenta como no empezado / terminado.
+	if pos < 10 || (v.Duration > 0 && pos > v.Duration-15) {
+		pos = 0
+	}
+	if err := s.store.SetProgress(u.ID, id, pos); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleFavorite marca o desmarca un favorito.
+func (s *Server) handleFavorite(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	u := sessionFrom(r).User
+	if !videoIDRe.MatchString(id) || !s.mayList(u, id) {
+		s.notFound(w, r)
+		return
+	}
+	if _, err := s.store.GetVideo(id); err != nil {
+		s.notFound(w, r)
+		return
+	}
+	on, err := s.store.ToggleFavorite(u.ID, id)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if r.Header.Get("X-Requested-With") == "fetch" {
+		w.Header().Set("Content-Type", "application/json")
+		if on {
+			io.WriteString(w, `{"fav":true}`)
+		} else {
+			io.WriteString(w, `{"fav":false}`)
+		}
+		return
+	}
+	redirect(w, r, "/v/"+id)
 }
 
 func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
@@ -100,7 +201,11 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data := map[string]any{"Video": v, "More": moreCards, "IOSNativeFS": s.iosNativeFS()}
+	data := map[string]any{"Video": v, "More": moreCards, "IOSNativeFS": s.iosNativeFS(),
+		"Fav": s.store.IsFavorite(sess.User.ID, v.ID)}
+	if pos, _, err := s.store.Progress(sess.User.ID); err == nil && pos[v.ID] > 0 {
+		data["Resume"] = int(pos[v.ID])
+	}
 	owned := !sess.User.IsAdmin && s.store.HasPurchase(sess.User.ID, v.ID)
 	collab := sess.User.IsCollab() && s.store.IsCollaborator(sess.User.ID, v.ID)
 	if s.canWatch(sess.User, v, owned, collab) {

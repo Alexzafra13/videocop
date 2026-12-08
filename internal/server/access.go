@@ -72,6 +72,9 @@ type card struct {
 	Locked bool // no lo puede ver todavía
 	Owned  bool // lo ha comprado
 	Collab bool // participa como colaborador
+
+	Fav      bool // marcado como favorito
+	Progress int  // porcentaje visto, si lo empezó (0 = no)
 }
 
 func (s *Server) cards(u *store.User, videos []*store.Video) ([]card, error) {
@@ -88,10 +91,21 @@ func (s *Server) cards(u *store.User, videos []*store.Video) ([]card, error) {
 			}
 		}
 	}
+	favs, err := s.store.Favorites(u.ID)
+	if err != nil {
+		return nil, err
+	}
+	pos, _, err := s.store.Progress(u.ID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]card, len(videos))
 	for i, v := range videos {
 		_, isCollab := collab[v.ID]
-		out[i] = card{Video: v, Owned: owned[v.ID], Collab: isCollab, Locked: !s.canWatch(u, v, owned[v.ID], isCollab)}
+		out[i] = card{Video: v, Owned: owned[v.ID], Collab: isCollab, Locked: !s.canWatch(u, v, owned[v.ID], isCollab), Fav: favs[v.ID]}
+		if p := pos[v.ID]; p > 0 && v.Duration > 0 {
+			out[i].Progress = max(2, min(98, int(p*100/v.Duration)))
+		}
 	}
 	return out, nil
 }

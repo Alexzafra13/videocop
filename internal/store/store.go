@@ -155,6 +155,19 @@ CREATE TABLE IF NOT EXISTS views (
 	PRIMARY KEY (video_id, user_id, day)
 );
 CREATE INDEX IF NOT EXISTS views_day ON views(day);
+CREATE TABLE IF NOT EXISTS progress (
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	video_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	pos        REAL NOT NULL,
+	updated_at INTEGER NOT NULL,
+	PRIMARY KEY (user_id, video_id)
+);
+CREATE TABLE IF NOT EXISTS favorites (
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	video_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	created_at INTEGER NOT NULL,
+	PRIMARY KEY (user_id, video_id)
+);
 CREATE TABLE IF NOT EXISTS audit (
 	id       INTEGER PRIMARY KEY AUTOINCREMENT,
 	at       INTEGER NOT NULL,

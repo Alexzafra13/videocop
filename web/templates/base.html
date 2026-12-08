@@ -32,6 +32,11 @@
 
 {{define "brand"}}<picture class="brand-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
 {{define "badgetime"}}{{if .IsAlbum}}<span class="badge-time"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>{{.Photos}}</span>{{else}}<span class="badge-time">{{duracion .Duration}}</span>{{end}}{{end}}
+{{define "favbtn"}}<form method="post" action="/v/{{.Video.ID}}/favorito" class="fav-form" data-fav>
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <button type="submit" class="fav-btn{{if .Fav}} on{{end}}" aria-pressed="{{if .Fav}}true{{else}}false{{end}}"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><span>{{if .Fav}}En favoritos{{else}}Favorito{{end}}</span></button>
+</form>{{end}}
+{{define "vprog"}}{{if .Progress}}<progress class="vprog" max="100" value="{{.Progress}}" aria-label="Visto el {{.Progress}} %"></progress>{{end}}{{end}}
 {{define "lockbadge"}}{{if .Locked}}<span class="badge-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>{{if .ForSale}}{{precio .PriceCents}}{{else}}Suscripción{{end}}</span>{{else if .Collab}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Tuyo</span>{{else if .Owned}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Comprado</span>{{end}}{{end}}
 {{define "authlogo"}}<picture class="auth-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
 
@@ -168,6 +173,7 @@
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11m0-11L8 7.5m4-4 4 4M7 11H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 18 11h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 7.5 2.9C19.5 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 <symbol id="i-euro" viewBox="0 0 24 24"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5M4 10h9M4 14h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>{{end}}

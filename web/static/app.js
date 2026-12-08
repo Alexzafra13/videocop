@@ -232,4 +232,21 @@
       steps.hidden = !steps.hidden;
     });
   })();
+
+  // Favoritos sin recargar la página.
+  document.querySelectorAll("form[data-fav]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (!window.fetch) return;
+      e.preventDefault();
+      var btn = form.querySelector("button");
+      fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "fetch" }, credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function (d) {
+          btn.classList.toggle("on", d.fav);
+          btn.setAttribute("aria-pressed", d.fav ? "true" : "false");
+          btn.querySelector("span").textContent = d.fav ? "En favoritos" : "Favorito";
+        })
+        .catch(function () { form.submit(); });
+    });
+  });
 })();

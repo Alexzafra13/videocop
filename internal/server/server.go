@@ -118,6 +118,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /thumb/{id}", s.requireMedia(s.handleThumb))
 	mux.HandleFunc("GET /preview/{id}", s.requireMedia(s.handlePreview))
 	mux.HandleFunc("GET /foto/{id}/{pid}", s.requireMedia(s.handlePhoto))
+	mux.HandleFunc("POST /v/{id}/progreso", s.requireUser(s.handleProgress))
+	mux.HandleFunc("POST /v/{id}/favorito", s.requireUser(s.handleFavorite))
 	mux.HandleFunc("GET /foto/{id}/{pid}/{size}", s.requireMedia(s.handlePhoto))
 
 	// Colaboradores

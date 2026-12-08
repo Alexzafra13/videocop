@@ -910,3 +910,24 @@ progress.disk-low::-moz-progress-bar { background: #FF453A; }
 .audit-text { flex: 1; min-width: 0; }
 .audit-meta { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .disk-alert { display: flex; gap: 10px; align-items: center; }
+
+/* Seguir viendo, progreso y favoritos */
+.continue { margin: 22px 0 8px; }
+.row-title { margin: 0 0 10px; font-size: 18px; letter-spacing: -0.01em; }
+.hscroll { list-style: none; margin: 0 -16px; padding: 0 16px 6px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 260px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hscroll::-webkit-scrollbar { display: none; }
+.hscroll > li { scroll-snap-align: start; }
+.hscroll .vcard-title { font-size: 14px; }
+progress.vprog { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 4px; border-radius: 0; background: rgba(255, 255, 255, .25); z-index: 2; }
+progress.vprog::-webkit-progress-bar { background: rgba(255, 255, 255, .25); border-radius: 0; }
+progress.vprog::-webkit-progress-value { background: var(--accent); border-radius: 0; }
+progress.vprog::-moz-progress-bar { background: var(--accent); border-radius: 0; }
+.fav-form { margin-top: 12px; }
+.fav-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.fav-btn .i { width: 18px; height: 18px; }
+.fav-btn.on { color: var(--accent-text); border-color: rgba(247, 13, 125, .5); background: rgba(247, 13, 125, .1); }
+.fav-btn.on .i path { fill: currentColor; }
+.tchip .i { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
+@media (max-width: 720px) {
+  .hscroll { grid-auto-columns: 62%; }
+}

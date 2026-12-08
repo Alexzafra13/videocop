@@ -38,6 +38,26 @@
   </a>
   {{end}}
 
+  {{with .Continue}}
+  <section class="continue" aria-labelledby="cont-h">
+    <h2 id="cont-h" class="row-title">Seguir viendo</h2>
+    <ul class="hscroll" role="list">
+      {{range .}}
+      <li>
+        <a class="vcard" href="/v/{{.ID}}">
+          <div class="thumb">
+            <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
+            {{template "badgetime" .}}
+            {{template "vprog" .}}
+          </div>
+          <div class="vcard-body"><div class="vcard-title">{{.Title}}</div></div>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+  </section>
+  {{end}}
+
   {{if gt .Total 1}}
   <form class="search" method="get" action="/" role="search">
     <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
@@ -45,15 +65,17 @@
     {{if .Tag}}<input type="hidden" name="tag" value="{{.Tag}}">{{end}}
     {{if .Oldest}}<input type="hidden" name="orden" value="antiguos">{{end}}
   </form>
-  {{with .Tags}}<nav class="tag-chips tag-scroll" aria-label="Etiquetas">
-    <a class="tchip{{if not $.Tag}} on{{end}}" href="/{{with $.Query}}?q={{.}}{{end}}">Todos</a>
-    {{range .}}<a class="tchip{{if eq . $.Tag}} on{{end}}" href="/?tag={{.}}{{with $.Query}}&q={{.}}{{end}}"{{if eq . $.Tag}} aria-current="true"{{end}}>#{{.}}</a>{{end}}
-  </nav>{{end}}
   {{end}}
+  {{if or .Tags .HasFavs .HasBought .View}}<nav class="tag-chips tag-scroll" aria-label="Filtrar">
+    <a class="tchip{{if not (or $.Tag $.View)}} on{{end}}" href="/{{with $.Query}}?q={{.}}{{end}}">Todos</a>
+    {{if or .HasFavs (eq .View "favoritos")}}<a class="tchip{{if eq $.View "favoritos"}} on{{end}}" href="/?ver=favoritos"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Favoritos</a>{{end}}
+    {{if or .HasBought (eq .View "compras")}}<a class="tchip{{if eq $.View "compras"}} on{{end}}" href="/?ver=compras"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Mis compras</a>{{end}}
+    {{range .Tags}}<a class="tchip{{if eq . $.Tag}} on{{end}}" href="/?tag={{.}}{{with $.Query}}&q={{.}}{{end}}"{{if eq . $.Tag}} aria-current="true"{{end}}>#{{.}}</a>{{end}}
+  </nav>{{end}}
 
   {{if .Videos}}
   <div class="section-bar">
-    <h2>{{if .Filtering}}{{if .Query}}Resultados{{else}}#{{.Tag}}{{end}}{{else if .Featured}}Todos los vídeos{{else}}Vídeos{{end}} <span class="count">{{len .Videos}}</span></h2>
+    <h2>{{if .Filtering}}{{if .Query}}Resultados{{else if eq .View "favoritos"}}Tus favoritos{{else if eq .View "compras"}}Tus compras{{else}}#{{.Tag}}{{end}}{{else if .Featured}}Todos los vídeos{{else}}Vídeos{{end}} <span class="count">{{len .Videos}}</span></h2>
     <nav class="segmented" aria-label="Orden">
       <a href="/?{{with $.Query}}q={{.}}&{{end}}{{with $.Tag}}tag={{.}}{{end}}" {{if not .Oldest}}class="on" aria-current="true"{{end}}>Recientes</a>
       <a href="/?orden=antiguos{{with $.Query}}&q={{.}}{{end}}{{with $.Tag}}&tag={{.}}{{end}}" {{if .Oldest}}class="on" aria-current="true"{{end}}>Antiguos</a>
@@ -69,6 +91,7 @@
           <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
           {{template "badgetime" .}}
           {{if nuevo .CreatedAt}}<span class="badge-new">Nuevo</span>{{end}}
+          {{template "vprog" .}}
           {{template "lockbadge" .}}
         </div>
         <div class="vcard-body">
@@ -83,7 +106,7 @@
   {{else if .Filtering}}
   <div class="empty-state small">
     <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-search"/></svg></span>
-    <p class="muted">No hay vídeos {{if .Query}}que coincidan con «{{.Query}}»{{else}}con esa etiqueta{{end}}.</p>
+    <p class="muted">{{if eq .View "favoritos"}}Aún no tienes favoritos: toca el corazón de un vídeo para guardarlo aquí.{{else if eq .View "compras"}}Aún no has comprado ningún vídeo.{{else}}No hay vídeos {{if .Query}}que coincidan con «{{.Query}}»{{else}}con esa etiqueta{{end}}.{{end}}</p>
     <a class="btn" href="/">Ver todos</a>
   </div>
   {{else}}

@@ -25,6 +25,7 @@
     <div class="player" id="player" tabindex="-1"
          data-src="/media/{{.Video.ID}}/master.m3u8"
          data-pt="{{.Ticket}}" data-pk="{{.TicketMask}}"
+         data-csrf="{{.CSRF}}"{{with .Resume}} data-resume="{{.}}"{{end}}
          data-wm="{{if .User.Phone}}{{telefono .User.Phone}}{{else}}{{.User.Username}}{{end}} · {{.SessionCode}}"{{if .IOSNativeFS}} data-iosfs="1"{{end}}>
       <video id="video" playsinline webkit-playsinline preload="none" poster="/thumb/{{.Video.ID}}" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload noremoteplayback noplaybackrate"></video>
       <div class="wm-grid" aria-hidden="true"></div>
@@ -89,6 +90,7 @@
         <span>{{duracion .Video.Duration}}</span>
         {{if nuevo .Video.CreatedAt}}<span class="badge-new badge-inline">Nuevo</span>{{end}}
       </div>
+      {{template "favbtn" .}}
       {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
       {{with .Video.Tags}}<div class="tag-chips">{{range .}}<a class="tchip" href="/?tag={{.}}">#{{.}}</a>{{end}}</div>{{end}}
     </section>
@@ -126,6 +128,7 @@
             <div class="thumb">
               <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
               {{template "badgetime" .}}
+              {{template "vprog" .}}
               {{template "lockbadge" .}}
             </div>
             <div class="vcard-body">
