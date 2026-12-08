@@ -118,7 +118,7 @@ func TestAdminSeesAndClearsAlert(t *testing.T) {
 	a := e.client()
 	e.login(a, "admin", "admin-secreto-1")
 	_, body := e.get(a, "/admin")
-	if !strings.Contains(body, "Una cuenta ha intentado") || !strings.Contains(body, alertNoTicket) {
+	if !strings.Contains(body, "Una cuenta tiene") || !strings.Contains(body, alertNoTicket) {
 		t.Fatalf("el panel debería avisar del intento de descarga")
 	}
 	u, _ := e.st.GetUserByUsername("lucas")

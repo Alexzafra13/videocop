@@ -105,6 +105,7 @@ func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 		"WhatsAppValue": prettyPhone(s.whatsappNumber()),
 		"Legal":         s.legalValues(),
 		"IOSNativeFS":   s.iosNativeFS(),
+		"ShareBlock":    s.shareBlock(),
 		"Notice":        settingsNotices[r.URL.Query().Get("ok")],
 	})
 }
@@ -132,6 +133,9 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, status i
 	}
 	if _, ok := data["IOSNativeFS"]; !ok {
 		data["IOSNativeFS"] = s.iosNativeFS()
+	}
+	if _, ok := data["ShareBlock"]; !ok {
+		data["ShareBlock"] = s.shareBlock()
 	}
 	s.render(w, r, "settings.html", status, data)
 }
@@ -178,6 +182,14 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		iosfs = "1"
 	}
 	if err := s.store.SetSetting(settingIOSNativeFS, iosfs); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	shareBlk := ""
+	if r.PostFormValue(settingShareBlk) == "1" {
+		shareBlk = "1"
+	}
+	if err := s.store.SetSetting(settingShareBlk, shareBlk); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

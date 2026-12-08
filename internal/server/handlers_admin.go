@@ -264,6 +264,7 @@ func (s *Server) handleClearAlert(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.store.ClearLogins(u.ID) // empieza de cero la cuenta de sitios
 	s.userDone(w, r, u, "aviso")
 }
 
@@ -343,9 +344,14 @@ func (s *Server) handleDisableUser(disabled bool) http.HandlerFunc {
 		}
 		if disabled {
 			s.userDone(w, r, u, "desactivada")
-		} else {
-			s.userDone(w, r, u, "activada")
+			return
 		}
+		// Al reactivarla se empieza de cero la cuenta de sitios desde los que ha entrado.
+		s.store.ClearLogins(u.ID)
+		if strings.Contains(u.Alert, "cuenta compartida") {
+			s.store.ClearAlert(u.ID)
+		}
+		s.userDone(w, r, u, "activada")
 	}
 }
 

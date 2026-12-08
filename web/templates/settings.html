@@ -38,6 +38,12 @@
       <span class="hint">En el navegador del iPhone, la pantalla completa propia deja ver las barras de Safari (Apple no permite ocultarlas), pero mantiene la marca de agua. La del sistema ocupa toda la pantalla, <strong>pero no muestra la marca de agua</strong>. Instalada como app («Añadir a pantalla de inicio»), la propia ya se ve sin barras. Android y ordenador no cambian.</span>
     </div>
     <div class="card stack">
+      <h2 class="card-title">Cuentas compartidas</h2>
+      <p class="hint">Si una cuenta entra desde 4 redes o 3 aparatos distintos en 24 horas (o muchas veces desde más de un sitio), sale marcada como <strong>Sospechosa</strong> en el panel.</p>
+      <label class="check-row"><input type="checkbox" name="share_block" value="1" {{if .ShareBlock}}checked{{end}}><span>Además, desactivarla automáticamente</span></label>
+      <span class="hint">Al reactivarla desde el panel se empieza de cero. Ojo: alguien que alterna móvil, tablet y ordenador desde varios sitios puede saltar el aviso aunque no la comparta.</span>
+    </div>
+    <div class="card stack">
       <h2 class="card-title">Textos legales</h2>
       <p class="hint">Se enlazan desde el aviso de mayoría de edad, la pantalla de entrada y la cuenta de cada suscriptor. Vienen con una plantilla orientativa: revísala y complétala con tus datos (nombre o razón social y forma de contacto). Lo ideal es que la revise un asesor.</p>
       <div class="field">

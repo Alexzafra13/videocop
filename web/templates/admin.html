@@ -6,7 +6,7 @@
   {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
   {{with .Renewed}}<p class="renewed-row"><a class="btn btn-wa btn-small" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Confirmar a {{.Username}} por WhatsApp</a></p>{{end}}
 
-  {{if .AlertCount}}<p class="alert alert-danger" role="alert"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span><strong>{{if eq .AlertCount 1}}Una cuenta ha intentado{{else}}{{.AlertCount}} cuentas han intentado{{end}} descargar vídeos.</strong> {{if eq .AlertCount 1}}Revísala abajo: puedes cerrarle la sesión, cambiarle la contraseña o desactivarla.{{else}}Revísalas abajo: puedes cerrarles la sesión, cambiarles la contraseña o desactivarlas.{{end}}</span></p>{{end}}
+  {{if .AlertCount}}<p class="alert alert-danger" role="alert"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span><strong>{{if eq .AlertCount 1}}Una cuenta tiene{{else}}{{.AlertCount}} cuentas tienen{{end}} actividad sospechosa</strong> (descargas o cuenta compartida). {{if eq .AlertCount 1}}Revísala abajo: puedes cerrarle la sesión, cambiarle la contraseña o desactivarla.{{else}}Revísalas abajo: puedes cerrarles la sesión, cambiarles la contraseña o desactivarlas.{{end}}</span></p>{{end}}
 
   {{if .Usage.Low}}<p class="alert alert-error disk-alert" role="alert">Queda poco espacio en el disco: {{tamano .Usage.Free}} libres. <a href="/admin/ajustes#almacenamiento">Ver qué ocupa</a></p>{{end}}
   <div class="stats" role="list">

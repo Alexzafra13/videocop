@@ -219,6 +219,10 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.startSecondStep(w, r, u)
 		return
 	}
+	if s.checkSharing(r, u, ip) {
+		fail("Esta cuenta se ha desactivado porque se ha usado desde demasiados sitios a la vez. Escríbenos para reactivarla.")
+		return
+	}
 	// Los suscriptores solo pueden tener una sesión abierta; el administrador, varias.
 	token, err := s.store.CreateSession(u.ID, ip, r.UserAgent(), !u.IsAdmin)
 	if err != nil {

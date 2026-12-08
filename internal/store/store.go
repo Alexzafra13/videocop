@@ -178,6 +178,13 @@ CREATE TABLE IF NOT EXISTS audit (
 	text     TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS audit_at ON audit(at);
+CREATE TABLE IF NOT EXISTS logins (
+	user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	at      INTEGER NOT NULL,
+	net     TEXT NOT NULL,
+	device  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS logins_user ON logins(user_id, at);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
