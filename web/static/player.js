@@ -81,7 +81,7 @@
     return wmShown && Date.now() - wmShownAt > 1200 && parseFloat(a.opacity) < 0.1;
   }
   var wmObserver = null;
-  var tamperMsg = "La marca de agua se ha modificado. Desactiva las extensiones o herramientas que cambian la página y recarga.";
+  var tamperMsg = "Se ha detectado una modificación en la página. Desactiva las extensiones que alteran el contenido y recarga.";
   function repairWatermark() {
     if (!wmBroken()) {
       if (errBox.textContent === tamperMsg && !errBox.hidden) errBox.hidden = true;
@@ -195,7 +195,7 @@
           return;
         }
         if (code === 403 || code === 401) {
-          showError("Tu sesión ha terminado o se ha abierto en otro dispositivo. Recarga la página para volver a entrar.");
+          showError("Tu sesión ha finalizado o se ha iniciado en otro dispositivo. Recarga la página para continuar.");
           hls.destroy();
           return;
         }
@@ -204,7 +204,7 @@
         } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError();
         } else {
-          showError("No se puede reproducir el vídeo. Recarga la página.");
+          showError("No ha sido posible reproducir el vídeo. Recarga la página.");
           hls.destroy();
         }
       });
@@ -215,7 +215,7 @@
       video.src = src + "?t=" + encodeURIComponent(ticket);
       video.play().catch(function () {});
     } else {
-      showError("Tu navegador no puede reproducir este vídeo. Prueba con Chrome, Safari, Firefox o Edge actualizados.");
+      showError("Tu navegador no es compatible con este vídeo. Usa una versión actualizada de Chrome, Safari, Firefox o Edge.");
     }
   }
 

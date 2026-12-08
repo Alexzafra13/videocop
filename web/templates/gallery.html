@@ -5,8 +5,8 @@
   <aside class="renew" role="status">
     <span class="renew-icon" aria-hidden="true"><svg class="i"><use href="#i-clock"/></svg></span>
     <div class="renew-text">
-      <strong>{{if eq .DaysLeft 1}}Tu acceso termina hoy o mañana{{else}}Tu acceso termina en {{.DaysLeft}} días{{end}}</strong>
-      <span>Hasta el {{fecha .User.ExpiresAt}}. Renuévalo para no perderte nada.</span>
+      <strong>{{if eq .DaysLeft 1}}Tu suscripción finaliza en menos de 24 horas{{else}}Tu suscripción finaliza en {{.DaysLeft}} días{{end}}</strong>
+      <span>Hasta el {{fecha .User.ExpiresAt}}. Renueva tu suscripción para mantener el acceso.</span>
     </div>
     {{with .RenewURL}}<a class="btn btn-wa btn-small" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar</a>{{end}}
   </aside>
@@ -59,8 +59,8 @@
   {{else}}
   <div class="empty-state">
     <span class="empty-icon" aria-hidden="true"><svg class="i"><use href="#i-film"/></svg></span>
-    <h1>Muy pronto habrá vídeos aquí</h1>
-    <p class="muted">Todavía no se ha publicado nada. Vuelve en unos días.</p>
+    <h1>Próximamente</h1>
+    <p class="muted">Muy pronto se publicará nuevo contenido.</p>
   </div>
   {{end}}
 </main>

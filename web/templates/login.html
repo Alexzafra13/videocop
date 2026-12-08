@@ -5,8 +5,8 @@
   <div class="auth-glow" aria-hidden="true"></div>
   <div class="auth-box">
     {{template "authlogo" .Site}}
-    <h1>Entra en tu cuenta</h1>
-    <p class="auth-lead">Usa el usuario y la contraseña que te he enviado.</p>
+    <h1>Accede a tu cuenta</h1>
+    <p class="auth-lead">Área exclusiva para miembros. Introduce tus credenciales para continuar.</p>
 
     {{with .Error}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
     {{with .Notice}}<p class="alert alert-info" role="status">{{.}}</p>{{end}}
@@ -30,10 +30,10 @@
     </form>
 
     <div class="auth-foot">
-      <p>{{if .Contact}}{{.Contact}}{{else}}¿No tienes acceso o se te ha terminado? Escríbeme y lo activamos.{{end}}</p>
-      {{with .RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Escribir por WhatsApp</a>{{end}}
+      <p>{{if .Contact}}{{.Contact}}{{else}}¿Aún no eres miembro o tu suscripción ha finalizado? Contacta con nosotros para activarla.{{end}}</p>
+      {{with .RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Contactar por WhatsApp</a>{{end}}
     </div>
   </div>
-  <p class="auth-legal"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Acceso privado y cifrado</p>
+  <p class="auth-legal"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Conexión privada y cifrada</p>
 </main>
 {{end}}

@@ -76,9 +76,9 @@ func (s *Server) renewLink(username string) string {
 	if wa == "" {
 		return ""
 	}
-	text := "Hola, quiero renovar mi acceso a " + s.site() + "."
+	text := "Hola, me gustaría renovar mi suscripción a " + s.site() + "."
 	if username != "" {
-		text = "Hola, soy " + username + ". Quiero renovar mi acceso a " + s.site() + "."
+		text = "Hola, soy " + username + ". Me gustaría renovar mi suscripción a " + s.site() + "."
 	}
 	return waLink(wa, text)
 }
@@ -87,20 +87,20 @@ func (s *Server) renewLink(username string) string {
 func (s *Server) reminderLink(u *store.User, now time.Time) string {
 	var text string
 	if now.Before(u.ExpiresAt) {
-		text = "Hola " + u.Username + ", tu acceso a " + s.site() + " termina el " + s.fecha(u.ExpiresAt) +
-			". Si quieres seguir, dime y te lo renuevo."
+		text = "Hola " + u.Username + ", te recordamos que tu suscripción a " + s.site() + " finaliza el " + s.fecha(u.ExpiresAt) +
+			". Si deseas renovarla, responde a este mensaje."
 	} else {
-		text = "Hola " + u.Username + ", tu acceso a " + s.site() + " terminó el " + s.fecha(u.ExpiresAt) +
-			". Si quieres volver, dime y te lo activo de nuevo."
+		text = "Hola " + u.Username + ", tu suscripción a " + s.site() + " finalizó el " + s.fecha(u.ExpiresAt) +
+			". Si deseas reactivarla, responde a este mensaje."
 	}
 	return waLink(u.Phone, text)
 }
 
 // credentialsLink: datos de acceso listos para enviar por WhatsApp.
 func (s *Server) credentialsLink(u *store.User, password, loginURL string) string {
-	text := "Hola " + u.Username + ", estos son tus datos de acceso a " + s.site() + ":\n\n" +
+	text := "Hola " + u.Username + ", te damos la bienvenida a " + s.site() + ". Estos son tus datos de acceso:\n\n" +
 		"Web: " + loginURL + "\nUsuario: " + u.Username + "\nContraseña: " + password +
-		"\nAcceso hasta: " + s.fecha(u.ExpiresAt) +
-		"\n\nConsejo: ábrela en el navegador del móvil y añádela a la pantalla de inicio."
+		"\nSuscripción activa hasta: " + s.fecha(u.ExpiresAt) +
+		"\n\nRecomendación: ábrela desde el navegador del móvil y añádela a la pantalla de inicio para acceder como una app.\n\nTus datos son personales e intransferibles; solo se permite una sesión activa."
 	return waLink(u.Phone, text)
 }

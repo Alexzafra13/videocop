@@ -96,7 +96,7 @@ func (s *Server) requireUser(h http.HandlerFunc) http.HandlerFunc {
 			}
 		}
 		if r.Method == http.MethodPost && !validCSRF(sess, r.PostFormValue("csrf")) {
-			s.renderError(w, r, http.StatusForbidden, "La página ha caducado. Vuelve atrás, recarga e inténtalo de nuevo.")
+			s.renderError(w, r, http.StatusForbidden, "La página ha caducado. Vuelve atrás, recárgala e inténtalo de nuevo.")
 			return
 		}
 		h(w, r)
@@ -164,9 +164,9 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	switch {
 	case q.Has("caducada"):
-		data["Notice"] = "Tu acceso ha caducado."
+		data["Notice"] = "Tu suscripción ha finalizado. Renuévala para volver a acceder."
 	case q.Has("cerrada"):
-		data["Notice"] = "Tu sesión se ha cerrado. Puede que hayas entrado desde otro dispositivo: solo se permite una sesión a la vez."
+		data["Notice"] = "Tu sesión se ha cerrado porque se ha iniciado en otro dispositivo. Solo se permite una sesión activa por cuenta."
 	}
 	s.render(w, r, "login.html", http.StatusOK, data)
 }
@@ -177,7 +177,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	// Límite por IP y, más alto, por usuario (por si alguien prueba desde muchas IP).
 	if !s.limiter.allow(ip) || !s.userLimiter.allow(userKey) {
 		s.render(w, r, "login.html", http.StatusTooManyRequests, map[string]any{
-			"Error": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+			"Error": "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
 		})
 		return
 	}
@@ -204,11 +204,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	s.limiter.reset(ip)
 	s.userLimiter.reset(userKey)
 	if !u.IsAdmin && u.Disabled {
-		fail("Esta cuenta está desactivada.")
+		fail("Esta cuenta no está activa.")
 		return
 	}
 	if !u.HasAccess(s.store.Now()) {
-		fail("Tu acceso caducó el " + s.fecha(u.ExpiresAt) + ".")
+		fail("Tu suscripción finalizó el " + s.fecha(u.ExpiresAt) + ".")
 		return
 	}
 	// Los suscriptores solo pueden tener una sesión abierta; el administrador, varias.

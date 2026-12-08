@@ -9,7 +9,7 @@ Texto pensado para copiar y enviar por WhatsApp a quien se da de alta. Cambia `t
 **Cómo entrar**
 
 1. Abre **tuweb.com** en el navegador del móvil (Safari en iPhone, Chrome en Android).
-2. Escribe el usuario y la contraseña que te he enviado. Con el ojo 👁 puedes ver lo que escribes.
+2. Introduce el usuario y la contraseña que has recibido. Con el ojo 👁 puedes ver lo que escribes.
 3. Listo. Arriba tienes siempre el vídeo más nuevo.
 
 **Instálala como una app** (recomendado)
@@ -41,7 +41,7 @@ Toca el círculo con tu inicial (arriba a la derecha) para ver hasta cuándo tie
 
 - *«Usuario o contraseña incorrectos»*: revisa mayúsculas y espacios, o pídeme una contraseña nueva.
 - *«Tu sesión se ha cerrado»*: has entrado desde otro dispositivo. Vuelve a entrar.
-- *«Tu acceso ha caducado»*: escríbeme con el botón de WhatsApp y lo renovamos.
+- *«Tu suscripción ha finalizado»*: pulsa **Contactar por WhatsApp** en la pantalla de acceso para renovarla.
 - El vídeo no carga: recarga la página y comprueba la conexión. Usa un navegador actualizado (Safari, Chrome, Firefox o Edge).
 
 ---

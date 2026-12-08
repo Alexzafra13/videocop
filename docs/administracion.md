@@ -21,8 +21,8 @@ Todo se hace desde el panel (`/admin`). En el móvil tienes una barra abajo con 
 
 En **Ajustes → WhatsApp** escribe tu número con el prefijo del país (`+34 600 123 456`; si es un móvil español puedes poner solo las 9 cifras). Con él:
 
-- En la pantalla de entrada aparece **Escribir por WhatsApp**, para quien quiera acceso o se le haya acabado.
-- A los suscriptores que les quedan **7 días o menos** les aparece un aviso arriba y un botón **Renovar por WhatsApp** en su cuenta. El mensaje ya va escrito: *«Hola, soy laura23. Quiero renovar mi acceso a…»*, así sabes quién te escribe sin preguntar.
+- En la pantalla de entrada aparece **Contactar por WhatsApp**, para quien quiera acceso o se le haya acabado.
+- A los suscriptores que les quedan **7 días o menos** les aparece un aviso arriba y un botón **Renovar suscripción** en su cuenta. El mensaje ya va escrito: *«Hola, soy laura23. Me gustaría renovar mi suscripción a…»*, así sabes quién te escribe sin preguntar.
 
 Si lo dejas vacío, los botones no aparecen. El **mensaje en la pantalla de entrada** es un texto libre que se muestra debajo del formulario.
 

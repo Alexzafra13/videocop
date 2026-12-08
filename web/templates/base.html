@@ -51,7 +51,7 @@
           <span class="avatar avatar-lg{{if $.ExpiresSoon}} avatar-warn{{end}}" aria-hidden="true">{{inicial .Username}}</span>
           <div>
             <div class="account-name">{{.Username}}</div>
-            <div class="account-sub">Cuenta personal · un dispositivo a la vez</div>
+            <div class="account-sub">Cuenta personal e intransferible · una sesión activa</div>
           </div>
         </div>
         <div class="access{{if $.ExpiresSoon}} access-warn{{end}}">
@@ -61,7 +61,7 @@
           </div>
           <div class="access-left">{{if eq $.DaysLeft 1}}Termina hoy o mañana{{else}}Quedan {{$.DaysLeft}} días{{end}}</div>
         </div>
-        {{with $.RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar por WhatsApp</a>{{end}}
+        {{with $.RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar suscripción</a>{{end}}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf" value="{{$.CSRF}}">
           <button type="submit" class="btn btn-ghost btn-block"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Cerrar sesión</button>

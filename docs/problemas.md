@@ -42,4 +42,4 @@ Hace falta HTTPS. En iPhone, solo desde Safari.
 
 **«No se puede reproducir el vídeo» o se queda cargando.** Recargar la página. Si sigue, usar un navegador actualizado (Safari, Chrome, Firefox, Edge). Los navegadores integrados de algunas apps (Instagram, Facebook) a veces fallan: mejor abrir el enlace en Safari o Chrome.
 
-**«Tu acceso ha caducado».** Renuévales desde el panel; pueden escribirte con el botón de WhatsApp de la pantalla de entrada.
+**«Tu suscripción ha finalizado».** Renuévales desde el panel; pueden escribirte con el botón de WhatsApp de la pantalla de entrada.
