@@ -34,6 +34,8 @@ type Worker struct {
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
+
+	previewMu sync.Mutex // las vistas previas se generan de una en una
 }
 
 func New(st *store.Store, dataDir, preset string, keepOriginals bool, log *slog.Logger) *Worker {
@@ -92,6 +94,14 @@ func (w *Worker) Start(ctx context.Context) {
 	}
 	for _, v := range pending {
 		w.Enqueue(v.ID)
+	}
+	// Vistas previas que faltan (vídeos de antes de esta función o generación interrumpida).
+	if ready, err := w.store.ListVideos(true, true); err == nil {
+		for _, v := range ready {
+			if !v.PreviewReady && v.PreviewLen > 0 {
+				w.RequestPreview(v.ID)
+			}
+		}
 	}
 	go func() {
 		for {
@@ -175,6 +185,7 @@ func (w *Worker) process(parent context.Context, id string) {
 		return
 	}
 	w.log.Info("vídeo listo", "id", id, "tiempo", time.Since(start).Round(time.Second).String())
+	w.RequestPreview(id)
 }
 
 // ---------- conversión ----------

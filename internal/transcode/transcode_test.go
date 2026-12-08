@@ -5,6 +5,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -101,6 +102,36 @@ func TestConvertEndToEnd(t *testing.T) {
 		time.Sleep(300 * time.Millisecond)
 	}
 
+	// Las vistas previas se generan solas tras convertir.
+	for _, id := range []string{"aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"} {
+		for {
+			if v, _ := st.GetVideo(id); v.PreviewReady {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("falta la vista previa de %s", id)
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if d := probeDuration(t, w.PreviewPath(id)); d < 3.5 {
+			t.Fatalf("vista previa de %s demasiado corta: %v", id, d)
+		}
+	}
+	// Vista previa elegida a mano: 2 s desde el segundo 5.
+	st.SetPreview("aaaaaaaaaaaaaaaa", 5, 2)
+	if err := w.makePreview(ctx, "aaaaaaaaaaaaaaaa"); err != nil {
+		t.Fatal(err)
+	}
+	if d := probeDuration(t, w.PreviewPath("aaaaaaaaaaaaaaaa")); d < 1.8 || d > 2.4 {
+		t.Fatalf("vista previa a mano: %v s", d)
+	}
+	// Sin vista previa: se borra.
+	st.SetPreview("bbbbbbbbbbbbbbbb", -1, 0)
+	w.makePreview(ctx, "bbbbbbbbbbbbbbbb")
+	if _, err := os.Stat(w.PreviewPath("bbbbbbbbbbbbbbbb")); !os.IsNotExist(err) {
+		t.Fatal("la vista previa desactivada debería borrarse")
+	}
+
 	// --- horizontal con audio ---
 	v, _ := st.GetVideo("aaaaaaaaaaaaaaaa")
 	if v.Status != store.StatusReady {
@@ -191,4 +222,15 @@ func readFile(t *testing.T, p string) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func probeDuration(t *testing.T, path string) float64 {
+	t.Helper()
+	out, err := exec.Command("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path).Output()
+	if err != nil {
+		t.Fatalf("ffprobe %s: %v", path, err)
+	}
+	var d float64
+	fmt.Sscanf(strings.TrimSpace(string(out)), "%g", &d)
+	return d
 }

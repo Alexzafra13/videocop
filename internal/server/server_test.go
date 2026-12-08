@@ -207,30 +207,43 @@ func TestSingleSessionKicksOldDevice(t *testing.T) {
 
 func TestExpiredAccess(t *testing.T) {
 	e := newEnv(t)
+	e.readyVideo("0123456789abcdef")
+	// Con la suscripción caducada se puede entrar (por sus compras), pero no ver
+	// lo que solo está en la suscripción.
 	e.st.CreateUser("viejo", "secreto123", false, e.now.Add(-time.Hour))
 	c := e.client()
-	if res := e.login(c, "viejo", "secreto123"); res.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("una cuenta caducada no debería poder entrar: %d", res.StatusCode)
+	if res := e.login(c, "viejo", "secreto123"); res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("una cuenta caducada puede entrar: %d", res.StatusCode)
+	}
+	_, body := e.get(c, "/v/0123456789abcdef")
+	if !strings.Contains(body, "Contenido exclusivo para suscriptores") || strings.Contains(body, "data-pt=") {
+		t.Fatal("sin suscripción, el vídeo debería salir bloqueado y sin ticket")
+	}
+	if _, body := e.get(c, "/"); !strings.Contains(body, "Tu suscripción ha finalizado") {
+		t.Fatal("la galería debería avisar de que la suscripción ha finalizado")
 	}
 
-	// Caduca con la sesión abierta.
+	// Caduca con la sesión abierta: el vídeo se corta.
 	e.st.CreateUser("lucas", "secreto123", false, e.now.Add(time.Hour))
-	e.readyVideo("0123456789abcdef")
 	e.login(c, "lucas", "secreto123")
 	tk, _ := e.ticket(c, "0123456789abcdef")
 	if res, _ := e.get(c, "/key/0123456789abcdef", "X-Play-Ticket", tk); res.StatusCode != 200 {
 		t.Fatalf("clave con acceso vigente: %d", res.StatusCode)
 	}
-	*e.now = e.now.Add(2 * time.Hour)
+	*e.now = e.now.Add(90 * time.Minute)
 	if res, _ := e.get(c, "/key/0123456789abcdef", "X-Play-Ticket", tk); res.StatusCode != http.StatusForbidden {
 		t.Fatalf("clave tras caducar debería dar 403: %d", res.StatusCode)
 	}
 	if res, _ := e.get(c, "/media/0123456789abcdef/v0/seg_00000.ts", "X-Play-Ticket", tk); res.StatusCode != http.StatusForbidden {
 		t.Fatalf("segmento tras caducar debería dar 403: %d", res.StatusCode)
 	}
+
+	// Una cuenta desactivada sí queda fuera.
+	u, _ := e.st.GetUserByUsername("lucas")
+	e.st.SetDisabled(u.ID, true)
 	res, _ := e.get(c, "/")
-	if res.Header.Get("Location") != "/login?caducada=1" {
-		t.Fatalf("debería redirigir avisando de la caducidad: %s", res.Header.Get("Location"))
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("una cuenta desactivada debería salir: %d", res.StatusCode)
 	}
 }
 

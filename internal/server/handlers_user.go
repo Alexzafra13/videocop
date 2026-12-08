@@ -24,13 +24,18 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data := map[string]any{"Oldest": oldest, "Videos": videos}
+	cs, err := s.cards(sessionFrom(r).User, videos)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data := map[string]any{"Oldest": oldest, "Videos": cs}
 	// En orden de novedad, el último vídeo se destaca arriba.
-	if !oldest && len(videos) > 0 {
-		data["Featured"] = videos[0]
-		data["Rest"] = videos[1:]
+	if !oldest && len(cs) > 0 {
+		data["Featured"] = cs[0]
+		data["Rest"] = cs[1:]
 	} else {
-		data["Rest"] = videos
+		data["Rest"] = cs
 	}
 	s.render(w, r, "gallery.html", http.StatusOK, data)
 }
@@ -68,9 +73,26 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 	if len(more) > 12 {
 		more = more[:12]
 	}
-	ticket, mask := s.tickets.issue(sessionFrom(r).TokenHash, v.ID, s.store.Now())
+	sess := sessionFrom(r)
+	moreCards, err := s.cards(sess.User, more)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data := map[string]any{"Video": v, "More": moreCards}
+	owned := !sess.User.IsAdmin && s.store.HasPurchase(sess.User.ID, v.ID)
+	if s.canWatch(sess.User, v, owned) {
+		data["Ticket"], data["TicketMask"] = s.tickets.issue(sess.TokenHash, v.ID, s.store.Now())
+		data["Owned"] = owned
+	} else {
+		// Sin acceso: vista previa y formas de conseguirlo.
+		data["Locked"] = true
+		if v.ForSale() {
+			data["BuyURL"] = s.buyLink(sess.User, v)
+		}
+	}
 	w.Header().Set("Cache-Control", "no-store")
-	s.render(w, r, "player.html", http.StatusOK, map[string]any{"Video": v, "More": more, "Ticket": ticket, "TicketMask": mask})
+	s.render(w, r, "player.html", http.StatusOK, data)
 }
 
 // handleMedia sirve listas HLS y segmentos (cifrados) tras comprobar el acceso.
@@ -174,6 +196,11 @@ func (s *Server) ticketOK(w http.ResponseWriter, r *http.Request, code, video st
 	}
 	if _, ok := s.tickets.check(code, sess.TokenHash, video, s.store.Now()); !ok {
 		http.Error(w, "Ticket caducado", http.StatusPreconditionFailed)
+		return false
+	}
+	// La suscripción pudo terminar o la compra retirarse con la página abierta.
+	if v, err := s.store.GetVideo(video); err != nil || !s.canWatchID(sess.User, v) {
+		http.Error(w, "No autorizado", http.StatusForbidden)
 		return false
 	}
 	return true

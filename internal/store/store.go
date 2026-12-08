@@ -80,9 +80,21 @@ CREATE TABLE IF NOT EXISTS videos (
 	error        TEXT NOT NULL DEFAULT '',
 	enc_key      BLOB NOT NULL,
 	source_name  TEXT NOT NULL DEFAULT '',
-	created_at   INTEGER NOT NULL
+	created_at   INTEGER NOT NULL,
+	access       TEXT NOT NULL DEFAULT 'sub',
+	price_cents  INTEGER NOT NULL DEFAULT 0,
+	preview_start REAL NOT NULL DEFAULT -1,
+	preview_len  REAL NOT NULL DEFAULT 8,
+	preview_ready INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS videos_created ON videos(created_at);
+CREATE TABLE IF NOT EXISTS purchases (
+	user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	video_id   TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	created_at INTEGER NOT NULL,
+	PRIMARY KEY (user_id, video_id)
+);
+CREATE INDEX IF NOT EXISTS purchases_video ON purchases(video_id);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
@@ -98,6 +110,11 @@ func (s *Store) migrate() error {
 		{"users", "phone", "TEXT NOT NULL DEFAULT ''"},
 		{"users", "alert", "TEXT NOT NULL DEFAULT ''"},
 		{"users", "alert_at", "INTEGER NOT NULL DEFAULT 0"},
+		{"videos", "access", "TEXT NOT NULL DEFAULT 'sub'"},
+		{"videos", "price_cents", "INTEGER NOT NULL DEFAULT 0"},
+		{"videos", "preview_start", "REAL NOT NULL DEFAULT -1"},
+		{"videos", "preview_len", "REAL NOT NULL DEFAULT 8"},
+		{"videos", "preview_ready", "INTEGER NOT NULL DEFAULT 0"},
 	} {
 		if err := s.addColumn(c[0], c[1], c[2]); err != nil {
 			return err

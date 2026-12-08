@@ -11,6 +11,16 @@
 {{end}}
 {{define "content"}}
 <main class="watch-main">
+  {{if .Locked}}
+  <div class="stage">
+    <div class="player preview-stage">
+      {{if .Video.PreviewReady}}<video class="preview-video" src="/preview/{{.Video.ID}}" poster="/thumb/{{.Video.ID}}" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload noremoteplayback"></video>
+      {{else}}<img class="preview-video" src="/thumb/{{.Video.ID}}" alt="" draggable="false">{{end}}
+      <span class="preview-chip"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Vista previa</span>
+      <span class="preview-lock" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
+    </div>
+  </div>
+  {{else}}
   <div class="stage">
     <div class="player" id="player" tabindex="-1"
          data-src="/media/{{.Video.ID}}/master.m3u8"
@@ -67,6 +77,8 @@
     </div>
   </div>
 
+  {{end}}
+
   <div class="wrap wrap-watch watch-body">
     <section class="video-info">
       <h1 class="video-title">{{.Video.Title}}</h1>
@@ -79,6 +91,27 @@
       {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
     </section>
 
+    {{if .Locked}}
+    <section class="unlock" aria-labelledby="unlock-title">
+      <span class="unlock-icon" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
+      <h2 id="unlock-title">{{if and .Video.ForSale .Video.InSubscription}}Incluido en la suscripción o disponible por compra individual{{else if .Video.ForSale}}Contenido de compra individual{{else}}Contenido exclusivo para suscriptores{{end}}</h2>
+      <p class="muted">{{if .Video.ForSale}}Tras confirmar el pago, el vídeo se desbloquea en tu cuenta y podrás verlo siempre que quieras.{{else}}Activa tu suscripción para ver este vídeo completo y todo el contenido incluido.{{end}}</p>
+      <div class="unlock-actions">
+        {{if .Video.ForSale}}
+          {{with .BuyURL}}<a class="btn btn-primary btn-lg" href="{{.}}" target="_blank" rel="noopener noreferrer">Comprar · {{precio $.Video.PriceCents}}</a>
+          {{else}}<p class="unlock-price">{{precio .Video.PriceCents}}</p>{{end}}
+        {{end}}
+        {{if .Video.InSubscription}}
+          {{if .JoinURL}}<a class="btn btn-wa btn-lg" href="{{.JoinURL}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Suscribirse</a>
+          {{else}}{{with .RenewURL}}<a class="btn btn-wa btn-lg" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar suscripción</a>{{end}}{{end}}
+        {{end}}
+      </div>
+      {{if not .BuyURL}}{{if not .RenewURL}}<p class="muted small">Contacta con nosotros para obtener acceso.</p>{{end}}{{end}}
+    </section>
+    {{else if .Owned}}
+    <p class="owned-note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Has comprado este vídeo: está disponible en tu cuenta.</p>
+    {{end}}
+
     {{if .More}}
     <section class="more">
       <h2>Más vídeos</h2>
@@ -89,6 +122,7 @@
             <div class="thumb">
               <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
               <span class="badge-time">{{duracion .Duration}}</span>
+              {{template "lockbadge" .}}
             </div>
             <div class="vcard-body">
               <div class="vcard-title">{{.Title}}</div>
@@ -103,7 +137,7 @@
   </div>
 </main>
 {{end}}
-{{define "scripts"}}
+{{define "scripts"}}{{if not .Locked}}
 <script src="{{static "hls.min.js"}}"></script>
 <script src="{{static "player.js"}}"></script>
-{{end}}
+{{end}}{{end}}

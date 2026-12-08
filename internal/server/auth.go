@@ -207,10 +207,6 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		fail("Esta cuenta no está activa.")
 		return
 	}
-	if !u.HasAccess(s.store.Now()) {
-		fail("Tu suscripción finalizó el " + s.fecha(u.ExpiresAt) + ".")
-		return
-	}
 	// Los suscriptores solo pueden tener una sesión abierta; el administrador, varias.
 	token, err := s.store.CreateSession(u.ID, ip, r.UserAgent(), !u.IsAdmin)
 	if err != nil {

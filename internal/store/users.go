@@ -22,13 +22,23 @@ type User struct {
 	hash       string
 }
 
-// HasAccess indica si el usuario puede ver contenido ahora mismo.
+// HasAccess indica si la cuenta puede entrar en la web (activa). Lo que puede
+// ver dentro depende de su suscripción y de sus compras.
 func (u *User) HasAccess(now time.Time) bool {
+	return u.IsAdmin || !u.Disabled
+}
+
+// Subscribed indica si la suscripción está vigente. Una cuenta sin fecha de
+// fin (cero) es «solo compras»: nunca ha tenido suscripción.
+func (u *User) Subscribed(now time.Time) bool {
 	if u.IsAdmin {
 		return true
 	}
-	return !u.Disabled && now.Before(u.ExpiresAt)
+	return !u.Disabled && !u.ExpiresAt.IsZero() && now.Before(u.ExpiresAt)
 }
+
+// PurchaseOnly indica que la cuenta no tiene suscripción, solo compras.
+func (u *User) PurchaseOnly() bool { return !u.IsAdmin && u.ExpiresAt.IsZero() }
 
 // Hash de referencia para comparar cuando el usuario no existe y que el
 // tiempo de respuesta no revele si un nombre de usuario existe.

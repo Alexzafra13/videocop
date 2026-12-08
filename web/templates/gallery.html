@@ -10,18 +10,28 @@
     </div>
     {{with .RenewURL}}<a class="btn btn-wa btn-small" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar</a>{{end}}
   </aside>
+  {{else if .SubEnded}}
+  <aside class="renew renew-ended" role="status">
+    <span class="renew-icon" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
+    <div class="renew-text">
+      <strong>Tu suscripción ha finalizado</strong>
+      <span>Sigues teniendo acceso a tus compras. Renueva para volver a ver todo el contenido incluido.</span>
+    </div>
+    {{with .RenewURL}}<a class="btn btn-wa btn-small" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar</a>{{end}}
+  </aside>
   {{end}}{{end}}{{end}}
 
   {{with .Featured}}
   <a class="hero" href="/v/{{.ID}}">
     <div class="hero-media">
       <img src="/thumb/{{.ID}}" alt="" draggable="false" fetchpriority="high">
+      {{template "lockbadge" .}}
     </div>
     <div class="hero-body">
       <span class="eyebrow">{{if nuevo .CreatedAt}}Nuevo{{else}}Lo último{{end}}</span>
       <h1 class="hero-title">{{.Title}}</h1>
       <div class="hero-meta">
-        <span class="play-chip"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Ver ahora</span>
+        <span class="play-chip"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>{{if .Locked}}Ver vista previa{{else}}Ver ahora{{end}}</span>
         <span class="meta">{{duracion .Duration}} · {{fecha .CreatedAt}}</span>
       </div>
     </div>
@@ -46,6 +56,7 @@
           <img src="/thumb/{{.ID}}" alt="" loading="lazy" draggable="false">
           <span class="badge-time">{{duracion .Duration}}</span>
           {{if nuevo .CreatedAt}}<span class="badge-new">Nuevo</span>{{end}}
+          {{template "lockbadge" .}}
         </div>
         <div class="vcard-body">
           <div class="vcard-title">{{.Title}}</div>

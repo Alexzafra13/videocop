@@ -110,6 +110,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /media/{id}/{file...}", s.requireMedia(s.handleMedia))
 	mux.HandleFunc("GET /key/{id}", s.requireMedia(s.handleKey))
 	mux.HandleFunc("GET /thumb/{id}", s.requireMedia(s.handleThumb))
+	mux.HandleFunc("GET /preview/{id}", s.requireMedia(s.handlePreview))
 
 	// Administración
 	mux.HandleFunc("GET /admin", s.requireAdmin(s.handleAdmin))
@@ -123,6 +124,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/users/{id}/delete", s.requireAdmin(s.handleDeleteUser))
 	mux.HandleFunc("POST /admin/users/{id}/phone", s.requireAdmin(s.handleSetPhone))
 	mux.HandleFunc("POST /admin/users/{id}/alert/clear", s.requireAdmin(s.handleClearAlert))
+	mux.HandleFunc("POST /admin/users/{id}/purchases", s.requireAdmin(s.handleAddPurchase))
+	mux.HandleFunc("POST /admin/users/{id}/purchases/remove", s.requireAdmin(s.handleRemovePurchase))
 	mux.HandleFunc("POST /admin/videos", s.requireAdminUpload(s.handleUpload))
 	mux.HandleFunc("GET /admin/videos/{id}", s.requireAdmin(s.handleEditVideoPage))
 	mux.HandleFunc("POST /admin/videos/{id}", s.requireAdmin(s.handleEditVideo))

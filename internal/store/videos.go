@@ -25,16 +25,65 @@ type Video struct {
 	Key         []byte // clave AES-128 del HLS
 	SourceName  string // nombre del archivo subido
 	CreatedAt   time.Time
+
+	// Venta.
+	Access     string // AccessSub, AccessBuy o AccessBoth
+	PriceCents int    // precio de compra suelta, en céntimos
+
+	// Vista previa (clip corto sin cifrar que ve quien no tiene acceso).
+	PreviewStart float64 // segundo de inicio; -1 = automático
+	PreviewLen   float64 // duración en segundos; 0 = sin vista previa
+	PreviewReady bool
 }
+
+// Modos de acceso a un vídeo.
+const (
+	AccessSub  = "sub"  // incluido en la suscripción
+	AccessBuy  = "buy"  // solo se puede comprar suelto
+	AccessBoth = "both" // incluido en la suscripción y también a la venta suelto
+)
+
+func ValidAccess(a string) bool { return a == AccessSub || a == AccessBuy || a == AccessBoth }
 
 func (v *Video) Ready() bool { return v.Status == StatusReady }
 
-const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at`
+// InSubscription indica si el vídeo entra en la suscripción.
+func (v *Video) InSubscription() bool { return v.Access != AccessBuy }
+
+// ForSale indica si el vídeo se puede comprar suelto.
+func (v *Video) ForSale() bool { return v.Access == AccessBuy || v.Access == AccessBoth }
+
+// PreviewAt devuelve el inicio y la duración de la vista previa para la
+// duración del vídeo (el inicio automático es al 15 % del vídeo).
+func (v *Video) PreviewAt() (start, length float64) {
+	length = v.PreviewLen
+	if length <= 0 || v.Duration <= 0 {
+		return 0, 0
+	}
+	if length > v.Duration {
+		length = v.Duration
+	}
+	start = v.PreviewStart
+	if start < 0 {
+		start = v.Duration * 0.15
+	}
+	if start+length > v.Duration {
+		start = v.Duration - length
+	}
+	if start < 0 {
+		start = 0
+	}
+	return start, length
+}
+
+const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready`
 
 func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 	var v Video
 	var created int64
-	err := row.Scan(&v.ID, &v.Title, &v.Description, &v.Status, &v.Progress, &v.Duration, &v.Error, &v.Key, &v.SourceName, &created)
+	var pready int
+	err := row.Scan(&v.ID, &v.Title, &v.Description, &v.Status, &v.Progress, &v.Duration, &v.Error, &v.Key, &v.SourceName, &created,
+		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -42,6 +91,7 @@ func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 		return nil, err
 	}
 	v.CreatedAt = fromUnix(created)
+	v.PreviewReady = pready == 1
 	return &v, nil
 }
 
@@ -136,4 +186,23 @@ func (s *Store) UpdateVideoMeta(id, title, description string) error {
 
 func (s *Store) DeleteVideo(id string) error {
 	return s.execOne(`DELETE FROM videos WHERE id = ?`, id)
+}
+
+// UpdateVideoSale cambia cómo se accede al vídeo y su precio.
+func (s *Store) UpdateVideoSale(id, access string, priceCents int) error {
+	return s.execOne(`UPDATE videos SET access = ?, price_cents = ? WHERE id = ?`, access, priceCents, id)
+}
+
+// SetPreview guarda el inicio (-1 = automático) y la duración (0 = sin vista
+// previa) del clip; queda pendiente de generar.
+func (s *Store) SetPreview(id string, start, length float64) error {
+	return s.execOne(`UPDATE videos SET preview_start = ?, preview_len = ?, preview_ready = 0 WHERE id = ?`, start, length, id)
+}
+
+func (s *Store) SetPreviewReady(id string, ready bool) error {
+	r := 0
+	if ready {
+		r = 1
+	}
+	return s.execOne(`UPDATE videos SET preview_ready = ? WHERE id = ?`, r, id)
 }

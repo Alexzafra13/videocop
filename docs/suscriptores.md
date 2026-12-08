@@ -31,6 +31,10 @@ Se abre a pantalla completa, sin la barra del navegador, y no tendrás que busca
 
 Toca el círculo con tu inicial (arriba a la derecha) para ver hasta cuándo tienes acceso, renovar por WhatsApp o cerrar sesión. Cuando te queden 7 días o menos verás un aviso.
 
+**Vídeos con candado**
+
+Algunos vídeos son de compra individual, o están incluidos en la suscripción y tu suscripción ha finalizado. Llevan un candado con el precio o la palabra «Suscripción». Al abrirlos verás una vista previa y el botón para comprarlo o suscribirte por WhatsApp. Cuando se confirma el pago, el vídeo se desbloquea en tu cuenta y queda marcado como **Comprado** para siempre.
+
 **Ten en cuenta**
 
 - La cuenta es personal y solo funciona en **un dispositivo a la vez**: si entras en otro, se cierra en el anterior.
@@ -39,9 +43,9 @@ Toca el círculo con tu inicial (arriba a la derecha) para ver hasta cuándo tie
 
 **Si algo falla**
 
-- *«Usuario o contraseña incorrectos»*: revisa mayúsculas y espacios, o pídeme una contraseña nueva.
+- *«Usuario o contraseña incorrectos»*: revisa mayúsculas y espacios, o solicita una contraseña nueva.
 - *«Tu sesión se ha cerrado»*: has entrado desde otro dispositivo. Vuelve a entrar.
-- *«Tu suscripción ha finalizado»*: pulsa **Contactar por WhatsApp** en la pantalla de acceso para renovarla.
+- *«Tu suscripción ha finalizado»*: puedes seguir entrando y viendo tus compras. Para volver a ver todo, pulsa **Renovar** en el aviso de arriba.
 - El vídeo no carga: recarga la página y comprueba la conexión. Usa un navegador actualizado (Safari, Chrome, Firefox o Edge).
 
 ---

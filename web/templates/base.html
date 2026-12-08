@@ -31,6 +31,7 @@
 {{end}}
 
 {{define "brand"}}<picture class="brand-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
+{{define "lockbadge"}}{{if .Locked}}<span class="badge-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>{{if .ForSale}}{{precio .PriceCents}}{{else}}Suscripción{{end}}</span>{{else if .Owned}}<span class="badge-owned"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Comprado</span>{{end}}{{end}}
 {{define "authlogo"}}<picture class="auth-logo"><source srcset="{{static "brand/logo.webp"}}" type="image/webp"><img src="{{static "brand/logo.png"}}" width="960" height="490" alt="{{.}}"></picture>{{end}}
 
 {{define "wa-icon"}}<svg class="i" aria-hidden="true"><use href="#i-wa"/></svg>{{end}}
@@ -54,14 +55,34 @@
             <div class="account-sub">Cuenta personal e intransferible · una sesión activa</div>
           </div>
         </div>
+        {{if $.Subscribed}}
         <div class="access{{if $.ExpiresSoon}} access-warn{{end}}">
           <div class="access-row">
-            <span>Acceso hasta</span>
+            <span>Suscripción activa hasta</span>
             <strong>{{fecha .ExpiresAt}}</strong>
           </div>
-          <div class="access-left">{{if eq $.DaysLeft 1}}Termina hoy o mañana{{else}}Quedan {{$.DaysLeft}} días{{end}}</div>
+          <div class="access-left">{{if eq $.DaysLeft 1}}Finaliza en menos de 24 horas{{else}}Quedan {{$.DaysLeft}} días{{end}}</div>
         </div>
         {{with $.RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar suscripción</a>{{end}}
+        {{else if $.SubEnded}}
+        <div class="access access-warn">
+          <div class="access-row">
+            <span>Suscripción</span>
+            <strong>Finalizada el {{fecha .ExpiresAt}}</strong>
+          </div>
+          <div class="access-left">Tus compras siguen disponibles</div>
+        </div>
+        {{with $.RenewURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Renovar suscripción</a>{{end}}
+        {{else}}
+        <div class="access">
+          <div class="access-row">
+            <span>Tipo de cuenta</span>
+            <strong>Compras individuales</strong>
+          </div>
+          <div class="access-left">Accede a los vídeos que has comprado</div>
+        </div>
+        {{with $.JoinURL}}<a class="btn btn-wa btn-block" href="{{.}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Suscribirse</a>{{end}}
+        {{end}}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf" value="{{$.CSRF}}">
           <button type="submit" class="btn btn-ghost btn-block"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Cerrar sesión</button>

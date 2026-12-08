@@ -21,26 +21,30 @@ var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9._-]{3,32}$`)
 
 // Mensajes tras una acción (se pasan por código para no reflejar texto arbitrario).
 var notices = map[string]string{
-	"ampliada":      "Acceso ampliado.",
-	"fecha":         "Fecha de acceso actualizada.",
-	"desactivada":   "Cuenta desactivada y sesión cerrada.",
-	"activada":      "Cuenta activada.",
-	"sesion":        "Sesión cerrada.",
-	"eliminada":     "Cuenta eliminada.",
-	"subido":        "Vídeo subido. Se está convirtiendo; aparecerá en la web cuando termine.",
-	"guardado":      "Vídeo guardado.",
-	"reintentando":  "Vídeo en cola de nuevo.",
-	"video-borrado": "Vídeo eliminado.",
-	"whatsapp":      "WhatsApp guardado.",
-	"aviso":         "Aviso quitado.",
+	"ampliada":       "Acceso ampliado.",
+	"fecha":          "Fecha de acceso actualizada.",
+	"desactivada":    "Cuenta desactivada y sesión cerrada.",
+	"activada":       "Cuenta activada.",
+	"sesion":         "Sesión cerrada.",
+	"eliminada":      "Cuenta eliminada.",
+	"subido":         "Vídeo subido. Se está convirtiendo; aparecerá en la web cuando termine.",
+	"guardado":       "Vídeo guardado.",
+	"reintentando":   "Vídeo en cola de nuevo.",
+	"video-borrado":  "Vídeo eliminado.",
+	"whatsapp":       "WhatsApp guardado.",
+	"aviso":          "Aviso quitado.",
+	"compra":         "Compra añadida: ya puede ver el vídeo.",
+	"compra-quitada": "Compra retirada.",
 }
 
 type subscriberRow struct {
 	*store.User
-	Expired  bool
-	DaysLeft int
-	Soon     bool
-	Remind   string // enlace de WhatsApp para avisarle de que caduca o ha caducado
+	Expired   bool
+	DaysLeft  int
+	Soon      bool
+	Remind    string         // enlace de WhatsApp para avisarle de que caduca o ha caducado
+	Purchases []*store.Video // vídeos comprados
+	CanBuy    []*store.Video // vídeos a la venta que aún no tiene
 }
 
 func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
@@ -54,17 +58,44 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	bought, err := s.store.PurchasesByUser()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	byID := map[string]*store.Video{}
+	var forSale []*store.Video
+	for _, v := range videos {
+		byID[v.ID] = v
+		if v.Ready() && v.ForSale() {
+			forSale = append(forSale, v)
+		}
+	}
 	now := s.store.Now()
 	rows := make([]subscriberRow, 0, len(users))
-	active, expired, disabled, soon, alerts := 0, 0, 0, 0, 0
+	active, expired, disabled, soon, alerts, buyers := 0, 0, 0, 0, 0, 0
 	for _, u := range users {
 		row := subscriberRow{User: u}
 		if u.Alert != "" {
 			alerts++
 		}
+		has := map[string]bool{}
+		for _, id := range bought[u.ID] {
+			if v := byID[id]; v != nil {
+				row.Purchases = append(row.Purchases, v)
+				has[id] = true
+			}
+		}
+		for _, v := range forSale {
+			if !has[v.ID] {
+				row.CanBuy = append(row.CanBuy, v)
+			}
+		}
 		switch {
 		case u.Disabled:
 			disabled++
+		case u.PurchaseOnly():
+			buyers++
 		case !now.Before(u.ExpiresAt):
 			row.Expired = true
 			expired++
@@ -82,6 +113,9 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 	summary := plural(active, "activa", "activas") + " · " + plural(expired, "caducada", "caducadas")
+	if buyers > 0 {
+		summary += " · " + plural(buyers, "solo compras", "solo compras")
+	}
 	if disabled > 0 {
 		summary += " · " + plural(disabled, "desactivada", "desactivadas")
 	}
@@ -93,6 +127,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"SoonCount":       soon,
 		"DisabledCount":   disabled,
 		"AlertCount":      alerts,
+		"ForSale":         len(forSale),
 		"Videos":          videos,
 		"Notice":          notices[r.URL.Query().Get("ok")],
 		"SuggestPassword": generatePassword(),
@@ -128,11 +163,14 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		problem = "El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo."
 	case utf8.RuneCountInString(password) < 8:
 		problem = "La contraseña debe tener al menos 8 caracteres."
-	case months < 1 || months > 24:
+	case months < 0 || months > 24:
 		problem = "Elige una duración válida."
 	}
 	if problem == "" {
-		expires := s.store.Now().AddDate(0, months, 0)
+		var expires time.Time // 0 meses: cuenta de solo compras, sin suscripción
+		if months > 0 {
+			expires = s.store.Now().AddDate(0, months, 0)
+		}
 		u, err := s.store.CreateUser(username, password, false, expires)
 		if errors.Is(err, store.ErrUsernameTaken) {
 			problem = "Ya existe una cuenta con ese usuario."
@@ -438,9 +476,47 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusBadRequest, "El título es obligatorio (máx. 200 caracteres) y la descripción admite hasta 5000.")
 		return
 	}
+	access := r.PostFormValue("access")
+	if !store.ValidAccess(access) {
+		access = store.AccessSub
+	}
+	price := v.PriceCents
+	if access != store.AccessSub {
+		var ok bool
+		if price, ok = parsePrice(r.PostFormValue("price")); !ok {
+			s.renderError(w, r, http.StatusBadRequest, "Para venderlo suelto, escribe un precio válido, por ejemplo 9,99.")
+			return
+		}
+	}
+	plen, _ := strconv.ParseFloat(r.PostFormValue("preview_len"), 64)
+	if plen < 0 || plen > 60 {
+		plen = 8
+	}
+	pstart := -1.0
+	if in := strings.TrimSpace(r.PostFormValue("preview_start")); in != "" {
+		sec, ok := parseClock(in)
+		if !ok {
+			s.renderError(w, r, http.StatusBadRequest, "El inicio de la vista previa no es válido. Escríbelo como minutos:segundos, por ejemplo 1:30, o déjalo vacío para elegirlo solo.")
+			return
+		}
+		pstart = sec
+	}
 	if err := s.store.UpdateVideoMeta(v.ID, title, description); err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	if err := s.store.UpdateVideoSale(v.ID, access, price); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if pstart != v.PreviewStart || plen != v.PreviewLen || (!v.PreviewReady && plen > 0) {
+		if err := s.store.SetPreview(v.ID, pstart, plen); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		if v.Ready() {
+			s.worker.RequestPreview(v.ID)
+		}
 	}
 	redirect(w, r, "/admin?ok=guardado#videos")
 }
@@ -515,4 +591,52 @@ func randomBytes(n int) []byte {
 		}
 	}
 	return out
+}
+
+// parseClock lee «1:30», «01:02:03» o «90» como segundos.
+func parseClock(in string) (float64, bool) {
+	parts := strings.Split(in, ":")
+	if len(parts) > 3 {
+		return 0, false
+	}
+	total := 0.0
+	for i, p := range parts {
+		n, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(p), ",", "."), 64)
+		if err != nil || n < 0 || (i > 0 && n >= 60) {
+			return 0, false
+		}
+		total = total*60 + n
+	}
+	return total, true
+}
+
+// handleAddPurchase da a una cuenta acceso a un vídeo comprado.
+func (s *Server) handleAddPurchase(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userFromPath(w, r)
+	if !ok {
+		return
+	}
+	v, err := s.store.GetVideo(r.PostFormValue("video"))
+	if err != nil || !v.ForSale() {
+		s.renderError(w, r, http.StatusBadRequest, "Elige un vídeo que esté a la venta.")
+		return
+	}
+	if err := s.store.AddPurchase(u.ID, v.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin?ok=compra#cuentas")
+}
+
+// handleRemovePurchase retira el acceso a un vídeo comprado.
+func (s *Server) handleRemovePurchase(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userFromPath(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.RemovePurchase(u.ID, r.PostFormValue("video")); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin?ok=compra-quitada#cuentas")
 }

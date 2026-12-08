@@ -40,8 +40,9 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 | `GET /` | Suscriptor | Galería |
 | `GET /v/{id}` | Suscriptor | Reproductor y «Más vídeos» |
 | `GET /media/{id}/…`, `GET /key/{id}`, `GET /thumb/{id}` | Suscriptor | Listas y trozos HLS, clave AES y miniatura |
+| `GET /preview/{id}` | Cualquier cuenta activa | Vista previa (MP4 corto sin cifrar) |
 | `GET /admin` | Admin | Panel |
-| `POST /admin/users[/{id}/extend\|expiry\|phone\|alert/clear\|password\|logout\|disable\|enable\|delete]` | Admin | Cuentas |
+| `POST /admin/users[/{id}/extend\|expiry\|phone\|alert/clear\|purchases\|purchases/remove\|password\|logout\|disable\|enable\|delete]` | Admin | Cuentas y compras |
 | `POST /admin/videos[/{id}\|/retry\|/delete]`, `GET /admin/videos/{id}` | Admin | Vídeos |
 | `GET /admin/api/videos` | Admin | Progreso de conversión (JSON) |
 | `GET/POST /admin/ajustes` | Admin | Nombre, WhatsApp y mensaje de entrada |
@@ -56,6 +57,13 @@ Todo lo de `web/` va incrustado en el ejecutable: el contenedor final es un solo
 - Cabeceras: CSP estricta, `frame-ancestors 'none'`, `X-Robots-Tag: noindex`, `Permissions-Policy` sin captura de pantalla ni imagen dentro de imagen.
 
 La protección del navegador está en `web/static/protect.js` (solo se carga para suscriptores) y la marca de agua en `player.js`. Detalles y límites en [protección del contenido](proteccion.md).
+
+## Acceso por vídeo y ventas
+
+- `videos.access`: `sub` (suscripción), `buy` (solo venta) o `both`; `price_cents`. Tabla `purchases (user_id, video_id)`.
+- `canWatch` (en `access.go`): administrador, o `InSubscription && Subscribed`, o `ForSale && comprado`. Se comprueba al emitir el ticket en `handlePlayer` y en cada petición a `/media` y `/key` (`ticketOK`), así que retirar una compra o terminar la suscripción corta el vídeo al momento.
+- `HasAccess` ya solo significa «cuenta activa» (puede entrar); `Subscribed` es la suscripción. `expires_at = 0` es una cuenta de solo compras (`PurchaseOnly`).
+- Vistas previas (en `transcode/preview.go`): `RequestPreview` las genera de una en una desde la variante `v0` del HLS (copia la lista con la clave en un archivo temporal), con `preview_start` (-1 = 15 % del vídeo) y `preview_len` (0 = sin vista previa). Se piden al terminar cada conversión, al guardar cambios y al arrancar para las que falten.
 
 ## Base de datos
 

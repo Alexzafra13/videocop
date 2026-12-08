@@ -48,6 +48,7 @@
                 <label><input type="radio" name="months" value="3"><span>3 meses</span></label>
                 <label><input type="radio" name="months" value="6"><span>6 meses</span></label>
                 <label><input type="radio" name="months" value="12"><span>12 meses</span></label>
+                <label class="choice-wide"><input type="radio" name="months" value="0"><span>Sin suscripción · solo compras</span></label>
               </div>
             </fieldset>
             <button type="submit" class="btn btn-primary btn-block btn-lg">Crear cuenta</button>
@@ -64,14 +65,16 @@
         <div class="acc-main">
           <div class="acc-name">{{.Username}}
             {{if .Disabled}}<span class="tag">Desactivada</span>
+            {{else if .PurchaseOnly}}<span class="tag tag-buy">Solo compras</span>
             {{else if .Expired}}<span class="tag tag-accent">Caducada</span>
             {{else if .Soon}}<span class="tag tag-warn">{{if eq .DaysLeft 1}}Hoy o mañana{{else}}{{.DaysLeft}} días{{end}}</span>{{end}}
             {{if .Alert}}<span class="tag tag-danger">Sospechosa</span>{{end}}
           </div>
           {{if .Alert}}<p class="acc-alert">{{.Alert}} · {{hace .AlertAt}}</p>{{end}}
           <div class="acc-sub">
-            <span>Hasta {{fecha .ExpiresAt}}</span>
+            {{if .PurchaseOnly}}<span>Sin suscripción</span>{{else}}<span>Hasta {{fecha .ExpiresAt}}</span>{{end}}
             <span class="sep" aria-hidden="true">·</span>
+            {{with .Purchases}}<span>{{len .}} {{if eq (len .) 1}}compra{{else}}compras{{end}}</span><span class="sep" aria-hidden="true">·</span>{{end}}
             <span>{{hace .LastSeenAt}}</span>
             {{with .Phone}}<span class="wa-mini">{{template "wa-icon"}}{{telefono .}}</span>{{end}}
           </div>
@@ -108,6 +111,29 @@
                   <button type="submit" class="btn btn-small">Guardar</button>
                 </div>
               </form>
+              {{$u := .}}{{if or .Purchases .CanBuy}}
+              <div class="menu-field purchases">
+                <span class="menu-label">Vídeos comprados</span>
+                {{range .Purchases}}
+                <form method="post" action="/admin/users/{{$u.ID}}/purchases/remove" class="purchase-row" data-confirm="¿Retirar «{{.Title}}» de esta cuenta?">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="video" value="{{.ID}}">
+                  <span class="purchase-title">{{.Title}}</span>
+                  <button type="submit" class="icon-btn icon-btn-danger" aria-label="Retirar «{{.Title}}»" title="Retirar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                </form>
+                {{else}}<p class="hint">Todavía no ha comprado nada.</p>{{end}}
+                {{if .CanBuy}}
+                <form method="post" action="/admin/users/{{.ID}}/purchases" class="menu-field-row">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <label class="visually-hidden" for="b{{.ID}}">Vídeo comprado</label>
+                  <select id="b{{.ID}}" name="video" required>
+                    {{range .CanBuy}}<option value="{{.ID}}">{{.Title}} · {{precio .PriceCents}}</option>{{end}}
+                  </select>
+                  <button type="submit" class="btn btn-small">Añadir</button>
+                </form>
+                {{end}}
+              </div>
+              {{end}}
               <form method="post" action="/admin/users/{{.ID}}/phone" class="menu-field">
                 <input type="hidden" name="csrf" value="{{$.CSRF}}">
                 <label for="p{{.ID}}">WhatsApp</label>
@@ -203,6 +229,7 @@
           <div class="acc-name">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
           <div class="acc-sub">
             {{if eq .Status "ready"}}<span>{{duracion .Duration}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>
+              {{if eq .Access "buy"}}<span class="tag tag-buy">Venta · {{precio .PriceCents}}</span>{{else if eq .Access "both"}}<span class="tag tag-buy">Suscripción + venta · {{precio .PriceCents}}</span>{{end}}
             {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>
             {{else if eq .Status "queued"}}<span class="tag">En cola</span>
             {{else}}<span class="processing"><progress max="100" value="{{.Progress}}"></progress> <span class="pct">Procesando {{.Progress}} %</span></span>{{end}}

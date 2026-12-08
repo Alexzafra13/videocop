@@ -16,6 +16,42 @@
       <label for="d">Descripción <span class="opt-label">opcional</span></label>
       <textarea id="d" name="description" rows="5" maxlength="5000">{{.Video.Description}}</textarea>
     </div>
+
+    <fieldset class="field">
+      <legend>Acceso</legend>
+      <div class="choice choice-3">
+        <label><input type="radio" name="access" value="sub" {{if eq .Video.Access "sub"}}checked{{end}}><span>Suscripción</span></label>
+        <label><input type="radio" name="access" value="buy" {{if eq .Video.Access "buy"}}checked{{end}}><span>Solo venta</span></label>
+        <label><input type="radio" name="access" value="both" {{if eq .Video.Access "both"}}checked{{end}}><span>Ambos</span></label>
+      </div>
+      <span class="hint"><strong>Suscripción</strong>: lo ven los suscriptores. <strong>Solo venta</strong>: solo quien lo compre. <strong>Ambos</strong>: lo ven los suscriptores y además se puede comprar suelto.</span>
+    </fieldset>
+    <div class="field">
+      <label for="pr">Precio de compra</label>
+      <div class="input-suffix"><input id="pr" name="price" type="text" inputmode="decimal" placeholder="9,99" value="{{if .Video.PriceCents}}{{precioNum .Video.PriceCents}}{{end}}" autocomplete="off"><span>€</span></div>
+      <span class="hint">Solo se usa en «Solo venta» y «Ambos». El pago se acuerda por WhatsApp; después le das acceso desde su cuenta en el panel (⋯ → Vídeos comprados).</span>
+    </div>
+
+    <fieldset class="field">
+      <legend>Vista previa</legend>
+      {{if .Video.PreviewReady}}<div class="edit-preview"><video src="/preview/{{.Video.ID}}" autoplay muted loop playsinline controls controlslist="nodownload"></video></div>
+      {{else if and .Video.Ready (gt .Video.PreviewLen 0.0)}}<p class="hint">Generando la vista previa… recarga la página en unos segundos.</p>{{end}}
+      <div class="grid-2">
+        <div class="field">
+          <label for="ps">Empieza en <span class="opt-label">min:seg</span></label>
+          <input id="ps" name="preview_start" type="text" inputmode="numeric" placeholder="Automático" value="{{if ge .Video.PreviewStart 0.0}}{{reloj .Video.PreviewStart}}{{end}}" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="pl">Duración</label>
+          <select id="pl" name="preview_len">
+            {{$l := .Video.PreviewLen}}
+            {{range $n := previewLens}}<option value="{{$n}}" {{if eq $n $l}}selected{{end}}>{{if eq $n 0.0}}Sin vista previa{{else}}{{$n}} segundos{{end}}</option>{{end}}
+          </select>
+        </div>
+      </div>
+      <span class="hint">La ven quienes aún no tienen acceso a este vídeo, como escaparate. Vacío = se elige sola (hacia el 15 % del vídeo). Sale sin sonido y en calidad media.</span>
+    </fieldset>
+
     <p class="hint">Archivo original: {{.Video.SourceName}} · Subido el {{fechaHora .Video.CreatedAt}}</p>
     <div class="row">
       <button type="submit" class="btn btn-primary">Guardar</button>

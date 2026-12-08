@@ -34,6 +34,8 @@ El reproductor de la web siempre pide el vídeo con su ticket y a ritmo normal. 
 
 el panel muestra arriba un aviso rojo y la cuenta aparece marcada como **Sospechosa**, con el motivo y cuándo pasó. Tú decides: cerrarle la sesión, cambiarle la contraseña, desactivarla o, si fue un error, **Quitar aviso de descarga** desde su menú. No se bloquea nada automáticamente.
 
+Las **vistas previas** son la excepción a propósito: clips cortos (5 a 30 segundos), sin sonido, en calidad media y sin cifrar, que solo ven cuentas activas. Son un tráiler: no elijas para ellas lo que no quieras que circule.
+
 ## 2. En la pantalla del suscriptor
 
 | Medida | Dónde funciona |

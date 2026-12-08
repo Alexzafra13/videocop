@@ -23,11 +23,14 @@ Para que tus suscriptores entren desde fuera de casa necesitas HTTPS: lo explica
 - Reproductor propio: doble toque a los lados para saltar 10 s, calidad automática o elegida, pantalla completa que gira sola, y sigue donde lo dejaron.
 - Se instala como una app («Añadir a pantalla de inicio») y se abre sin la barra del navegador.
 - Aviso automático cuando les quedan 7 días o menos, con el mensaje de WhatsApp ya escrito.
+- Vídeos con candado y **vista previa** de unos segundos para lo que aún no tienen, con botón **Comprar** o **Suscribirse** por WhatsApp.
 
 **Para ti**
 - Panel con resumen (activas, caducan pronto, caducadas, vídeos) y barra de navegación inferior en el móvil.
 - Alta de cuentas de 1, 3, 6 o 12 meses con contraseña generada, y botón **Enviar por WhatsApp** con los datos listos.
 - Renovar con un toque (+1, +3, +6 meses o una fecha exacta), avisar por WhatsApp a quien caduca, cambiar contraseña, cerrar su sesión, desactivar o eliminar.
+- **Venta de vídeos sueltos**: cada vídeo puede estar en la suscripción, solo a la venta o en ambas, con su precio. Das acceso a lo comprado desde la cuenta del cliente; también hay cuentas de solo compras.
+- **Vistas previas** automáticas, o eligiendo tú el momento y la duración.
 - Subida de vídeos con barra de progreso; se convierten solos a varias calidades.
 
 **Protección del contenido**

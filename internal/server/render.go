@@ -23,13 +23,17 @@ var meses = [...]string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", 
 
 func (s *Server) loadTemplates() error {
 	funcs := template.FuncMap{
-		"fecha":     s.fecha,
-		"fechaHora": s.fechaHora,
-		"fechaISO":  s.fechaISO,
-		"duracion":  duracion,
-		"hace":      s.hace,
-		"static":    func(p string) string { return "/static/" + p + "?v=" + s.staticVer },
-		"nuevo":     func(t time.Time) bool { return s.store.Now().Sub(t) < 7*24*time.Hour },
+		"fecha":       s.fecha,
+		"fechaHora":   s.fechaHora,
+		"fechaISO":    s.fechaISO,
+		"duracion":    duracion,
+		"precio":      precio,
+		"precioNum":   func(c int) string { return strings.TrimSuffix(precio(c), " €") },
+		"reloj":       duracion,
+		"previewLens": func() []float64 { return []float64{0, 5, 8, 10, 15, 20, 30} },
+		"hace":        s.hace,
+		"static":      func(p string) string { return "/static/" + p + "?v=" + s.staticVer },
+		"nuevo":       func(t time.Time) bool { return s.store.Now().Sub(t) < 7*24*time.Hour },
 		"inicial": func(name string) string {
 			for _, r := range name {
 				return strings.ToUpper(string(r))
@@ -80,15 +84,21 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 		data["User"] = sess.User
 		data["CSRF"] = sess.CSRF
 		data["SessionCode"] = sess.ShortCode()
-		if !sess.User.IsAdmin {
-			// Días de acceso restantes, para la cuenta y el aviso de renovación.
-			days := int(sess.User.ExpiresAt.Sub(s.store.Now()).Hours()/24) + 1
-			if days < 0 {
-				days = 0
+		if u := sess.User; !u.IsAdmin {
+			// Estado de la suscripción, para la cuenta y el aviso de renovación.
+			now := s.store.Now()
+			data["Subscribed"] = u.Subscribed(now)
+			data["RenewURL"] = s.renewLink(u.Username)
+			switch {
+			case u.PurchaseOnly():
+				data["JoinURL"] = s.joinLink(u.Username)
+			case u.Subscribed(now):
+				days := int(u.ExpiresAt.Sub(now).Hours()/24) + 1
+				data["DaysLeft"] = days
+				data["ExpiresSoon"] = days <= 7
+			default:
+				data["SubEnded"] = true
 			}
-			data["DaysLeft"] = days
-			data["ExpiresSoon"] = days <= 7
-			data["RenewURL"] = s.renewLink(sess.User.Username)
 		}
 	} else {
 		data["RenewURL"] = s.renewLink("")

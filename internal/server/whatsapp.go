@@ -83,6 +83,15 @@ func (s *Server) renewLink(username string) string {
 	return waLink(wa, text)
 }
 
+// joinLink: mensaje de una cuenta de solo compras que quiere suscribirse.
+func (s *Server) joinLink(username string) string {
+	wa := s.whatsappNumber()
+	if wa == "" {
+		return ""
+	}
+	return waLink(wa, "Hola, soy "+username+". Me gustaría suscribirme a "+s.site()+".")
+}
+
 // reminderLink: aviso del creador a un suscriptor cuyo acceso termina o ha terminado.
 func (s *Server) reminderLink(u *store.User, now time.Time) string {
 	var text string
@@ -100,7 +109,15 @@ func (s *Server) reminderLink(u *store.User, now time.Time) string {
 func (s *Server) credentialsLink(u *store.User, password, loginURL string) string {
 	text := "Hola " + u.Username + ", te damos la bienvenida a " + s.site() + ". Estos son tus datos de acceso:\n\n" +
 		"Web: " + loginURL + "\nUsuario: " + u.Username + "\nContraseña: " + password +
-		"\nSuscripción activa hasta: " + s.fecha(u.ExpiresAt) +
+		"\n" + accessLine(s, u) +
 		"\n\nRecomendación: ábrela desde el navegador del móvil y añádela a la pantalla de inicio para acceder como una app.\n\nTus datos son personales e intransferibles; solo se permite una sesión activa."
 	return waLink(u.Phone, text)
+}
+
+// accessLine describe el acceso de la cuenta en los datos que se le envían.
+func accessLine(s *Server, u *store.User) string {
+	if u.PurchaseOnly() {
+		return "Tipo de cuenta: compras individuales"
+	}
+	return "Suscripción activa hasta: " + s.fecha(u.ExpiresAt)
 }

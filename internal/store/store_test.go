@@ -36,11 +36,14 @@ func TestCreateAndAuthenticate(t *testing.T) {
 	if _, err := st.Authenticate("nadie", "x"); err != ErrNotFound {
 		t.Fatalf("usuario inexistente debería fallar: %v", err)
 	}
-	if !u.HasAccess(*now) {
+	if !u.Subscribed(*now) || !u.HasAccess(*now) {
 		t.Fatal("debería tener acceso")
 	}
-	if u.HasAccess(now.AddDate(0, 2, 0)) {
-		t.Fatal("no debería tener acceso tras caducar")
+	if u.Subscribed(now.AddDate(0, 2, 0)) {
+		t.Fatal("la suscripción no debería seguir vigente tras caducar")
+	}
+	if !u.HasAccess(now.AddDate(0, 2, 0)) {
+		t.Fatal("tras caducar puede seguir entrando (para sus compras)")
 	}
 }
 
@@ -110,7 +113,7 @@ func TestDisableClosesSessions(t *testing.T) {
 		t.Fatal("desactivar debería cerrar las sesiones")
 	}
 	u, _ = st.GetUser(u.ID)
-	if u.HasAccess(*now) {
+	if u.HasAccess(*now) || u.Subscribed(*now) {
 		t.Fatal("una cuenta desactivada no debería tener acceso")
 	}
 }
@@ -175,5 +178,52 @@ func TestMigrateAddsPhone(t *testing.T) {
 	st.ClearAlert(u.ID)
 	if u, _ = st.GetUser(u.ID); u.Alert != "" {
 		t.Fatalf("el aviso debería haberse quitado")
+	}
+}
+
+func TestPurchasesAndSale(t *testing.T) {
+	st, _ := newTestStore(t)
+	u, _ := st.CreateUser("compra", "clave-compra-1", false, time.Time{})
+	if !u.PurchaseOnly() || u.Subscribed(time.Now()) {
+		t.Fatal("una cuenta sin fecha es de solo compras")
+	}
+	v, _ := st.CreateVideo("0123456789abcdef", "Uno", "", "a.mp4")
+	if v.Access != AccessSub || !v.InSubscription() || v.ForSale() {
+		t.Fatalf("por defecto, incluido en la suscripción: %q", v.Access)
+	}
+	if err := st.UpdateVideoSale(v.ID, AccessBoth, 999); err != nil {
+		t.Fatal(err)
+	}
+	v, _ = st.GetVideo(v.ID)
+	if !v.ForSale() || !v.InSubscription() || v.PriceCents != 999 {
+		t.Fatalf("venta: %+v", v)
+	}
+	if st.HasPurchase(u.ID, v.ID) {
+		t.Fatal("aún no lo ha comprado")
+	}
+	st.AddPurchase(u.ID, v.ID)
+	st.AddPurchase(u.ID, v.ID) // repetir no falla
+	ids, _ := st.PurchasedIDs(u.ID)
+	if !st.HasPurchase(u.ID, v.ID) || !ids[v.ID] || len(ids) != 1 {
+		t.Fatalf("compras: %v", ids)
+	}
+	st.DeleteVideo(v.ID)
+	if ids, _ := st.PurchasedIDs(u.ID); len(ids) != 0 {
+		t.Fatal("al borrar el vídeo se borran sus compras")
+	}
+}
+
+func TestPreviewAt(t *testing.T) {
+	v := &Video{Duration: 100, PreviewStart: -1, PreviewLen: 8}
+	if s, l := v.PreviewAt(); s != 15 || l != 8 {
+		t.Fatalf("automático: %v %v", s, l)
+	}
+	v.PreviewStart = 97
+	if s, l := v.PreviewAt(); s != 92 || l != 8 {
+		t.Fatalf("al final: %v %v", s, l)
+	}
+	v.PreviewLen = 0
+	if _, l := v.PreviewAt(); l != 0 {
+		t.Fatal("sin vista previa")
 	}
 }
