@@ -100,7 +100,7 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data := map[string]any{"Video": v, "More": moreCards}
+	data := map[string]any{"Video": v, "More": moreCards, "IOSNativeFS": s.iosNativeFS()}
 	owned := !sess.User.IsAdmin && s.store.HasPurchase(sess.User.ID, v.ID)
 	collab := sess.User.IsCollab() && s.store.IsCollaborator(sess.User.ID, v.ID)
 	if s.canWatch(sess.User, v, owned, collab) {

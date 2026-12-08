@@ -96,6 +96,7 @@ func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 		"ContactValue":  s.contactNote(),
 		"WhatsAppValue": prettyPhone(s.whatsappNumber()),
 		"Legal":         s.legalValues(),
+		"IOSNativeFS":   s.iosNativeFS(),
 		"Saved":         r.URL.Query().Has("ok"),
 	})
 }
@@ -137,6 +138,14 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	iosfs := ""
+	if r.PostFormValue("ios_native_fs") == "1" {
+		iosfs = "1"
+	}
+	if err := s.store.SetSetting(settingIOSNativeFS, iosfs); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.siteName.Store(site)
 	s.contact.Store(contact)
 	if problem, err := s.saveLegal(r); err != nil {
@@ -150,3 +159,9 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	redirect(w, r, "/admin/ajustes?ok=1")
 }
+
+const settingIOSNativeFS = "ios_native_fs"
+
+// iosNativeFS indica si en iPhone se usa la pantalla completa del sistema
+// (sin barras, pero sin la marca de agua de la página) en vez de la propia.
+func (s *Server) iosNativeFS() bool { return s.store.GetSetting(settingIOSNativeFS, "") == "1" }

@@ -334,6 +334,25 @@
   ["pointerdown", "touchstart"].forEach(function (ev) {
     seek.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
   });
+  // Con el reproductor girado, la barra se arrastra de abajo arriba: se calcula aquí.
+  function rotSeek(e) {
+    if (!root.classList.contains("fs-rot")) return false;
+    var t = e.touches && e.touches[0] || e.changedTouches && e.changedTouches[0];
+    if (!t) return false;
+    var r = seek.getBoundingClientRect();
+    var f = Math.min(1, Math.max(0, (r.bottom - t.clientY) / r.height));
+    seek.value = Math.round(f * 1000);
+    return true;
+  }
+  seek.addEventListener("touchstart", function (e) {
+    if (rotSeek(e)) { e.preventDefault(); seek.dispatchEvent(new Event("input")); }
+  }, { passive: false });
+  seek.addEventListener("touchmove", function (e) {
+    if (rotSeek(e)) { e.preventDefault(); seek.dispatchEvent(new Event("input")); }
+  }, { passive: false });
+  seek.addEventListener("touchend", function (e) {
+    if (rotSeek(e)) { e.preventDefault(); seek.dispatchEvent(new Event("change")); }
+  }, { passive: false });
 
   // ---------- volumen ----------
   function syncMute() {
@@ -366,7 +385,35 @@
     root.classList.toggle("is-fs", on);
     btnFs.setAttribute("aria-label", on ? "Salir de pantalla completa" : "Pantalla completa");
   }
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  var iosNative = root.getAttribute("data-iosfs") === "1" && !!video.webkitEnterFullscreen;
+  // Pantalla completa propia en vertical con un vídeo horizontal: se gira el
+  // reproductor para que ocupe toda la pantalla, como en las apps de vídeo.
+  function syncRotate() {
+    var rot = root.classList.contains("pseudo-fs") && window.innerHeight > window.innerWidth &&
+      video.videoWidth > video.videoHeight;
+    root.classList.toggle("fs-rot", rot);
+  }
+  window.addEventListener("resize", syncRotate);
+  window.addEventListener("orientationchange", function () { setTimeout(syncRotate, 250); });
+  video.addEventListener("loadedmetadata", syncRotate);
+  function fsTip() {
+    // En Safari del iPhone las barras del navegador no se pueden ocultar: se explica
+    // una vez cómo instalar la web como app, que se abre sin ellas.
+    if (standalone || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    var n = 0;
+    try { n = parseInt(localStorage.getItem("fsTip") || "0", 10) || 0; } catch (e) {}
+    if (n >= 3) return;
+    try { localStorage.setItem("fsTip", String(n + 1)); } catch (e) {}
+    var tip = root.querySelector(".fs-tip");
+    if (!tip) return;
+    tip.hidden = false;
+    setTimeout(function () { tip.hidden = true; }, 7000);
+  }
   function enterFs() {
+    if (!nativeFs && iosNative) {
+      try { video.webkitEnterFullscreen(); return; } catch (e) {}
+    }
     if (nativeFs) {
       var p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: "hide" }) : root.webkitRequestFullscreen();
       var lock = function () {
@@ -380,6 +427,8 @@
       root.classList.add("pseudo-fs");
       document.documentElement.classList.add("no-scroll");
       syncFs();
+      syncRotate();
+      fsTip();
     }
   }
   function exitFs() {
@@ -388,6 +437,7 @@
       try { screen.orientation.unlock(); } catch (e) {}
     }
     root.classList.remove("pseudo-fs");
+    root.classList.remove("fs-rot");
     document.documentElement.classList.remove("no-scroll");
     syncFs();
   }
@@ -397,6 +447,7 @@
   document.addEventListener("webkitfullscreenchange", syncFs);
   // Nunca la pantalla completa nativa del <video> (en iOS ocultaría la marca de agua).
   video.addEventListener("webkitbeginfullscreen", function () {
+    if (iosNative) return; // el administrador ha elegido la del sistema
     try { video.webkitExitFullscreen(); } catch (e) {}
     enterFs();
   });
@@ -428,7 +479,7 @@
     if (!root.classList.contains("touch")) { toggle(); wake(); return; }
 
     var rect = root.getBoundingClientRect();
-    var x = (e.clientX - rect.left) / rect.width;
+    var x = root.classList.contains("fs-rot") ? (rect.bottom - e.clientY) / rect.height : (e.clientX - rect.left) / rect.width;
     var side = x < 0.38 ? "l" : x > 0.62 ? "r" : "c";
     var now = Date.now();
     if (side !== "c" && side === lastSide && now - lastTap < 320) {

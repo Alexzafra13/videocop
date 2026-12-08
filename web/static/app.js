@@ -201,4 +201,35 @@
     };
     setTimeout(poll, 3000);
   }
+
+  // Instalar la web como app: se abre a pantalla completa, sin las barras del navegador.
+  (function () {
+    var box = document.querySelector("[data-install]");
+    if (!box) return;
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    if (standalone) return;
+    var btn = box.querySelector("[data-install-btn]");
+    var steps = box.querySelector("[data-install-steps]");
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var deferred = null;
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+    window.addEventListener("appinstalled", function () { box.hidden = true; });
+    box.hidden = false;
+    btn.addEventListener("click", function () {
+      if (deferred) {
+        deferred.prompt();
+        deferred = null;
+        return;
+      }
+      if (ios) {
+        steps.innerHTML = /CriOS|FxiOS|EdgiOS/.test(ua)
+          ? 'Abre esta web en <strong>Safari</strong>, toca <svg class="i" aria-hidden="true"><use href="#i-share"/></svg> <strong>Compartir</strong> y después <strong>Añadir a pantalla de inicio</strong>.'
+          : 'Toca <svg class="i" aria-hidden="true"><use href="#i-share"/></svg> <strong>Compartir</strong> (abajo, o arriba en iPad) y después <strong>Añadir a pantalla de inicio</strong>. Se abrirá como una app, sin barras.';
+      } else {
+        steps.innerHTML = 'Abre el menú <strong>⋮</strong> del navegador y elige <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.';
+      }
+      steps.hidden = !steps.hidden;
+    });
+  })();
 })();

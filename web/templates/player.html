@@ -25,7 +25,7 @@
     <div class="player" id="player" tabindex="-1"
          data-src="/media/{{.Video.ID}}/master.m3u8"
          data-pt="{{.Ticket}}" data-pk="{{.TicketMask}}"
-         data-wm="{{if .User.Phone}}{{telefono .User.Phone}}{{else}}{{.User.Username}}{{end}} · {{.SessionCode}}">
+         data-wm="{{if .User.Phone}}{{telefono .User.Phone}}{{else}}{{.User.Username}}{{end}} · {{.SessionCode}}"{{if .IOSNativeFS}} data-iosfs="1"{{end}}>
       <video id="video" playsinline webkit-playsinline preload="none" poster="/thumb/{{.Video.ID}}" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload noremoteplayback noplaybackrate"></video>
       <div class="wm-grid" aria-hidden="true"></div>
       <div class="wm" aria-hidden="true"></div>
@@ -33,6 +33,7 @@
       <div class="tap-zone tap-right" aria-hidden="true"><span class="tap-bubble"><svg class="i"><use href="#i-fwd10"/></svg></span></div>
       <div class="spinner" aria-hidden="true"></div>
       <p class="player-error" role="alert" hidden></p>
+      <p class="fs-tip" hidden>Para verlo sin las barras del navegador, instala la web: <strong>Compartir → Añadir a pantalla de inicio</strong></p>
 
       <div class="center-controls">
         <button type="button" class="ctl ctl-skip" data-skip="-10" aria-label="Retroceder 10 segundos"><svg class="i"><use href="#i-back10"/></svg></button>

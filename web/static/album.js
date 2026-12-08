@@ -33,8 +33,14 @@
     document.documentElement.classList.add("lb-open");
     show(i);
     lb.querySelector(".lb-close").focus();
+    // Android y ordenador: pantalla completa de verdad, sin barras del navegador.
+    var rf = lb.requestFullscreen || lb.webkitRequestFullscreen;
+    if (rf) { try { var p = rf.call(lb); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   }
   function close() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+    }
     lb.hidden = true;
     img.removeAttribute("src");
     document.documentElement.classList.remove("lb-open");
@@ -48,6 +54,16 @@
   lb.querySelector(".lb-prev").addEventListener("click", function () { show(cur - 1); });
   lb.querySelector(".lb-next").addEventListener("click", function () { show(cur + 1); });
   lb.addEventListener("click", function (e) { if (e.target === lb) close(); });
+  // Salir de la pantalla completa con el botón atrás o Esc cierra el visor.
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if (!lb.hidden && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+        lb.hidden = true;
+        img.removeAttribute("src");
+        document.documentElement.classList.remove("lb-open");
+      }
+    });
+  });
   document.addEventListener("keydown", function (e) {
     if (lb.hidden) return;
     if (e.key === "Escape") close();

@@ -880,3 +880,18 @@ html.shielded .player .shield { visibility: visible !important; }
 }
 .search input { -webkit-appearance: none; appearance: none; }
 .search input::-webkit-search-cancel-button { filter: invert(.7); }
+
+/* Pantalla completa propia girada (móvil en vertical con vídeo horizontal) */
+.player.pseudo-fs.fs-rot {
+  inset: auto; top: 50%; left: 50%; width: 100vh; width: 100dvh; height: 100vw;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  padding: var(--safe-l) var(--safe-t) var(--safe-r) var(--safe-b);
+}
+.fs-tip { position: absolute; left: 50%; top: max(14px, var(--safe-t)); transform: translateX(-50%); z-index: 8; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(20, 20, 24, .88); color: #fff; font-size: 13px; line-height: 1.4; text-align: center; pointer-events: none; }
+.fs-tip[hidden] { display: none; }
+.player:not(.pseudo-fs) .fs-tip { display: none; }
+/* Instalar la app */
+.install { display: grid; gap: 8px; }
+.install[hidden] { display: none; }
+.install-steps { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--text-2, var(--muted)); }
+.install-steps .i { width: 16px; height: 16px; vertical-align: -3px; }
