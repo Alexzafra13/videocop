@@ -49,6 +49,13 @@
       <div class="stat" role="listitem"><span class="stat-n">{{precio .Selected.Net}}</span><span class="stat-l">Te queda ({{precio .Selected.Collab}} a colaboradores)</span></div>
     </div>
 
+    {{with .Chart}}
+    <figure class="chart-card">
+      <div class="chart-legend"><span class="key key-subs"></span>Suscripciones<span class="key key-sales"></span>Ventas sueltas</div>
+      {{.}}
+    </figure>
+    {{end}}
+
     <div class="table-wrap">
       <table class="table">
         <thead><tr><th>Mes</th><th class="num">Suscripciones</th><th class="num">Ventas</th><th class="num">Total</th><th class="num">Colaboradores</th><th class="num">Te queda</th></tr></thead>

@@ -4,6 +4,7 @@
 {{define "content"}}
 <main class="wrap page admin">
   {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
+  {{with .Renewed}}<p class="renewed-row"><a class="btn btn-wa btn-small" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{template "wa-icon"}}Confirmar a {{.Username}} por WhatsApp</a></p>{{end}}
 
   {{if .AlertCount}}<p class="alert alert-danger" role="alert"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span><strong>{{if eq .AlertCount 1}}Una cuenta ha intentado{{else}}{{.AlertCount}} cuentas han intentado{{end}} descargar vídeos.</strong> {{if eq .AlertCount 1}}Revísala abajo: puedes cerrarle la sesión, cambiarle la contraseña o desactivarla.{{else}}Revísalas abajo: puedes cerrarles la sesión, cambiarles la contraseña o desactivarlas.{{end}}</span></p>{{end}}
 
@@ -14,6 +15,15 @@
     <div class="stat" role="listitem"><span class="stat-n">{{.ExpiredCount}}</span><span class="stat-l">Caducadas</span></div>
     <a class="stat stat-good stat-link" role="listitem" href="/admin/ingresos"><span class="stat-n">{{precio .MonthIncome}}</span><span class="stat-l">Ingresos de {{.MonthName}} →</span></a>
   </div>
+
+  {{with .Report}}
+  <a class="report-card" href="/admin/ingresos?mes={{.Key}}#movimientos">
+    <span class="report-title">Resumen de {{.Label}}</span>
+    <span class="report-total">{{precio .Total}}</span>
+    <span class="report-detail">{{precio .Subs}} en suscripciones · {{precio .Sales}} en ventas{{if .Collab}} · {{precio .Collab}} a colaboradores · te quedan {{precio .Net}}{{end}}</span>
+    <span class="report-more">Ver el detalle →</span>
+  </a>
+  {{end}}
 
   <section id="cuentas" class="section">
     <div class="section-bar">

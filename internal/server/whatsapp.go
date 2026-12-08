@@ -102,6 +102,27 @@ func (s *Server) reminderLink(u *store.User, now time.Time) string {
 		text = "Hola " + u.Username + ", tu suscripción a " + s.site() + " finalizó el " + s.fecha(u.ExpiresAt) +
 			". Si deseas reactivarla, responde a este mensaje."
 	}
+	if p := s.priceList(); p != "" {
+		text += "\n\nPrecios:\n" + p
+	}
+	return waLink(u.Phone, text)
+}
+
+// priceList: las tarifas con precio, una por línea («· 1 mes: 9,99 €»).
+func (s *Server) priceList() string {
+	var lines []string
+	for _, m := range plans {
+		if c := s.planPrice(m); c > 0 {
+			lines = append(lines, "· "+plural(m, "mes", "meses")+": "+precio(c))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// renewedLink: confirmación al suscriptor de que su cuenta se ha renovado.
+func (s *Server) renewedLink(u *store.User) string {
+	text := "Hola " + u.Username + ", ¡gracias! Tu suscripción a " + s.site() + " ya está renovada hasta el " +
+		s.fecha(u.ExpiresAt) + ". Puedes seguir entrando con tu usuario y contraseña de siempre."
 	return waLink(u.Phone, text)
 }
 

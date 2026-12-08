@@ -84,6 +84,7 @@ type monthRow struct {
 	Collab  int
 	Total   int
 	Net     int
+	Count   int // cobros y ventas (solo en monthTotals)
 	Current bool
 }
 
@@ -224,6 +225,7 @@ func (s *Server) handleIncome(w http.ResponseWriter, r *http.Request) {
 		"NoPrices":  s.planPrice(1)+s.planPrice(3)+s.planPrice(6)+s.planPrice(12) == 0,
 		"Notice":    moneyNotices[r.URL.Query().Get("ok")],
 		"Stats":     stats,
+		"Chart":     incomeChart(rows, sel),
 	})
 }
 
@@ -337,25 +339,48 @@ func (s *Server) handleIncomeCSV(w http.ResponseWriter, r *http.Request) {
 
 // monthIncome suma lo cobrado este mes (suscripciones y ventas).
 func (s *Server) monthIncome() (int, error) {
-	pays, err := s.store.ListPayments()
+	m, err := s.monthTotals(s.monthKey(s.store.Now()))
 	if err != nil {
 		return 0, err
 	}
-	sales, err := s.store.AllSales()
+	return m.Total, nil
+}
+
+// monthTotals: lo cobrado en un mes («2006-01»), por tipo, y lo de los colaboradores.
+func (s *Server) monthTotals(key string) (*monthRow, error) {
+	pays, sales, collabs, err := s.loadMoney()
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	cur := s.monthKey(s.store.Now())
-	n := 0
+	m := &monthRow{Key: key, Label: s.monthLabel(key)}
 	for _, p := range pays {
-		if s.monthKey(p.CreatedAt) == cur {
-			n += p.AmountCents
+		if s.monthKey(p.CreatedAt) == key {
+			m.Subs += p.AmountCents
+			m.Count++
 		}
 	}
 	for _, sl := range sales {
-		if s.monthKey(sl.CreatedAt) == cur {
-			n += sl.PriceCents
+		if s.monthKey(sl.CreatedAt) == key {
+			m.Sales += sl.PriceCents
+			m.Collab += collabCut(sl.PriceCents, collabs[sl.VideoID])
+			m.Count++
 		}
 	}
-	return n, nil
+	m.Total = m.Subs + m.Sales
+	m.Net = m.Total - m.Collab
+	return m, nil
+}
+
+// lastMonthReport: el resumen del mes pasado, que sale en el panel la primera semana de cada mes.
+func (s *Server) lastMonthReport() (*monthRow, error) {
+	now := s.store.Now().In(s.cfg.Location)
+	if now.Day() > 7 {
+		return nil, nil
+	}
+	prev := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, s.cfg.Location).AddDate(0, -1, 0)
+	m, err := s.monthTotals(prev.Format("2006-01"))
+	if err != nil || m.Count == 0 {
+		return nil, err
+	}
+	return m, nil
 }

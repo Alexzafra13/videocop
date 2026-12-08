@@ -144,7 +144,13 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	report, err := s.lastMonthReport()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "admin.html", http.StatusOK, map[string]any{
+		"Report":          report,
 		"DocCounts":       docCounts,
 		"Views":           views,
 		"MonthIncome":     monthIncome,
@@ -162,6 +168,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		"ForSale":         len(forSale),
 		"Videos":          videos,
 		"Notice":          notices[r.URL.Query().Get("ok")],
+		"Renewed":         s.renewedNotice(r),
 		"SuggestPassword": generatePassword(),
 		"MaxUploadGB":     float64(s.cfg.MaxUploadSize) / (1 << 30),
 	})
@@ -300,10 +307,10 @@ func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		s.userDone(w, r, u, "ampliada-cobro")
+		s.renewDone(w, r, u, "ampliada-cobro")
 		return
 	}
-	s.userDone(w, r, u, "ampliada")
+	s.renewDone(w, r, u, "ampliada")
 }
 
 func (s *Server) handleSetExpiry(w http.ResponseWriter, r *http.Request) {
@@ -802,4 +809,36 @@ func (s *Server) handleRemovePurchase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.userDone(w, r, u, "compra-quitada")
+}
+
+// renewDone: tras renovar, vuelve al panel con un botón para confirmárselo por WhatsApp.
+func (s *Server) renewDone(w http.ResponseWriter, r *http.Request, u *store.User, code string) {
+	if u.IsCollab() {
+		s.userDone(w, r, u, code)
+		return
+	}
+	s.audit(r, "cuenta", userAuditText[code]+" · "+u.Username)
+	redirect(w, r, "/admin?ok="+code+"&u="+strconv.FormatInt(u.ID, 10)+"#cuentas")
+}
+
+type renewedView struct {
+	Username string
+	Link     string
+}
+
+// renewedNotice: la cuenta recién renovada (para el botón de confirmación), si la hay.
+func (s *Server) renewedNotice(r *http.Request) *renewedView {
+	q := r.URL.Query()
+	if !strings.HasPrefix(q.Get("ok"), "ampliada") {
+		return nil
+	}
+	id, err := strconv.ParseInt(q.Get("u"), 10, 64)
+	if err != nil {
+		return nil
+	}
+	u, err := s.store.GetUser(id)
+	if err != nil {
+		return nil
+	}
+	return &renewedView{Username: u.Username, Link: s.renewedLink(u)}
 }
