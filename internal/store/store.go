@@ -119,6 +119,31 @@ CREATE TABLE IF NOT EXISTS consents (
 	created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS consents_video ON consents(video_id);
+CREATE TABLE IF NOT EXISTS payments (
+	id           INTEGER PRIMARY KEY,
+	user_id      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	username     TEXT NOT NULL DEFAULT '',
+	months       INTEGER NOT NULL DEFAULT 0,
+	amount_cents INTEGER NOT NULL,
+	note         TEXT NOT NULL DEFAULT '',
+	created_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS payments_created ON payments(created_at);
+CREATE TABLE IF NOT EXISTS payouts (
+	id           INTEGER PRIMARY KEY,
+	user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	amount_cents INTEGER NOT NULL,
+	note         TEXT NOT NULL DEFAULT '',
+	created_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS payouts_user ON payouts(user_id);
+CREATE TABLE IF NOT EXISTS views (
+	video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+	user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	day      TEXT NOT NULL,
+	PRIMARY KEY (video_id, user_id, day)
+);
+CREATE INDEX IF NOT EXISTS views_day ON views(day);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL

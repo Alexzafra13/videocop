@@ -155,6 +155,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/cuenta/2fa", s.requireAdmin(s.handleTOTPStart))
 	mux.HandleFunc("POST /admin/cuenta/2fa/activar", s.requireAdmin(s.handleTOTPEnable))
 	mux.HandleFunc("POST /admin/cuenta/2fa/desactivar", s.requireAdmin(s.handleTOTPDisable))
+	mux.HandleFunc("GET /admin/ingresos", s.requireAdmin(s.handleIncome))
+	mux.HandleFunc("GET /admin/ingresos.csv", s.requireAdmin(s.handleIncomeCSV))
+	mux.HandleFunc("POST /admin/ingresos", s.requireAdmin(s.handleAddPayment))
+	mux.HandleFunc("POST /admin/ingresos/precios", s.requireAdmin(s.handlePrices))
+	mux.HandleFunc("POST /admin/ingresos/{pid}/delete", s.requireAdmin(s.handleDeletePayment))
 	mux.HandleFunc("GET /admin/ajustes", s.requireAdmin(s.handleSettingsPage))
 	mux.HandleFunc("POST /admin/ajustes", s.requireAdmin(s.handleSettings))
 

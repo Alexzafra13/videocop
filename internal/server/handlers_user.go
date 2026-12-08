@@ -95,6 +95,7 @@ func (s *Server) handlePlayer(w http.ResponseWriter, r *http.Request) {
 		data["Ticket"], data["TicketMask"] = s.tickets.issue(sess.TokenHash, v.ID, s.store.Now())
 		data["Owned"] = owned
 		data["Collab"] = collab
+		s.countView(sess.User, v, collab)
 	} else {
 		// Sin acceso: vista previa y formas de conseguirlo.
 		data["Locked"] = true

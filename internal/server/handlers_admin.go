@@ -22,6 +22,7 @@ var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9._-]{3,32}$`)
 // Mensajes tras una acción (se pasan por código para no reflejar texto arbitrario).
 var notices = map[string]string{
 	"ampliada":       "Acceso ampliado.",
+	"ampliada-cobro": "Acceso ampliado y cobro anotado en Ingresos.",
 	"fecha":          "Fecha de acceso actualizada.",
 	"desactivada":    "Cuenta desactivada y sesión cerrada.",
 	"activada":       "Cuenta activada.",
@@ -35,6 +36,8 @@ var notices = map[string]string{
 	"aviso":          "Aviso quitado.",
 	"compra":         "Compra añadida: ya puede ver el vídeo.",
 	"compra-quitada": "Compra retirada.",
+	"pago":           "Pago al colaborador anotado.",
+	"pago-borrado":   "Pago al colaborador eliminado.",
 	"opciones":       "Opciones guardadas.",
 	"colab-videos":   "Vídeos del colaborador guardados.",
 }
@@ -131,8 +134,22 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	views, err := s.viewStats()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	monthIncome, err := s.monthIncome()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "admin.html", http.StatusOK, map[string]any{
 		"DocCounts":       docCounts,
+		"Views":           views,
+		"MonthIncome":     monthIncome,
+		"MonthName":       mesesLargos[s.store.Now().In(s.cfg.Location).Month()-1],
+		"Prices":          s.planPrices(),
 		"Subscribers":     rows,
 		"Summary":         summary,
 		"Active":          active,
@@ -179,6 +196,10 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	case months < 0 || months > 24:
 		problem = "Elige una duración válida."
 	}
+	charged, chargedOK := s.chargedAmount(r, months)
+	if problem == "" && months > 0 && !chargedOK {
+		problem = "El importe cobrado no es válido. Escríbelo como 19,99, o déjalo vacío para usar el precio de la tarifa."
+	}
 	if problem == "" {
 		var expires time.Time // 0 meses: cuenta de solo compras, sin suscripción
 		if months > 0 {
@@ -197,6 +218,12 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				u.Phone = phone
+			}
+			if months > 0 && charged > 0 {
+				if err := s.store.AddPayment(u.ID, u.Username, months, charged, ""); err != nil {
+					s.serverError(w, r, err)
+					return
+				}
 			}
 			s.renderCredentials(w, r, "Cuenta creada", u, password)
 			return
@@ -256,8 +283,21 @@ func (s *Server) handleExtendUser(w http.ResponseWriter, r *http.Request) {
 	if months < 1 || months > 24 {
 		months = 1
 	}
+	charged, ok := s.chargedAmount(r, months)
+	if !ok {
+		s.renderError(w, r, http.StatusBadRequest, "El importe cobrado no es válido. Escríbelo como 19,99, o déjalo vacío para usar el precio de la tarifa.")
+		return
+	}
 	if _, err := s.store.ExtendUser(u.ID, months); err != nil {
 		s.serverError(w, r, err)
+		return
+	}
+	if charged > 0 {
+		if err := s.store.AddPayment(u.ID, u.Username, months, charged, ""); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		userDone(w, r, u, "ampliada-cobro")
 		return
 	}
 	userDone(w, r, u, "ampliada")

@@ -92,6 +92,7 @@ func (s *Store) IsCollaborator(userID int64, videoID string) bool {
 // Sale es una compra suelta de un vídeo.
 type Sale struct {
 	VideoID    string
+	Title      string // solo en AllSales
 	Username   string
 	PriceCents int
 	CreatedAt  time.Time

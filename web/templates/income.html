@@ -1,0 +1,132 @@
+{{define "title"}}Ingresos · {{.Site}}{{end}}
+{{define "header"}}{{template "adminheader" .}}{{end}}
+{{define "bodyclass"}}admin-page{{end}}
+{{define "content"}}
+<main class="wrap page admin">
+  {{with .Notice}}<p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{.}}</p>{{end}}
+
+  <section class="section">
+    <div class="section-bar">
+      <div>
+        <h1>Ingresos</h1>
+        <p class="muted small">Suscripciones anotadas al crear o renovar cuentas, ventas sueltas y la parte de los colaboradores.</p>
+      </div>
+      <div class="row">
+        <a class="btn" href="/admin/ingresos.csv"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Exportar a Excel</a>
+        <details class="sheet sheet-form">
+          <summary class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Anotar cobro</summary>
+          <div class="sheet-panel" role="dialog" aria-label="Anotar cobro">
+            <div class="sheet-grip" aria-hidden="true"></div>
+            <h2 class="sheet-title">Anotar un cobro</h2>
+            <form method="post" action="/admin/ingresos" class="stack">
+              <input type="hidden" name="csrf" value="{{.CSRF}}">
+              <div class="field">
+                <label for="pu">Cuenta <span class="opt-label">opcional</span></label>
+                <select id="pu" name="user"><option value="">— Ninguna —</option>{{range .Accounts}}<option value="{{.ID}}">{{.Username}}</option>{{end}}</select>
+              </div>
+              <div class="field">
+                <label for="pa">Importe</label>
+                <div class="input-suffix"><input id="pa" name="amount" type="text" inputmode="decimal" required placeholder="19,99" autocomplete="off"><span>€</span></div>
+              </div>
+              <div class="field">
+                <label for="pn">Concepto <span class="opt-label">opcional</span></label>
+                <input id="pn" name="note" type="text" maxlength="200" placeholder="Por ejemplo: propina, pack de fotos…">
+              </div>
+              <p class="hint">Las renovaciones y las compras ya se anotan solas.</p>
+              <button type="submit" class="btn btn-primary btn-block btn-lg">Anotar</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    {{if .NoPrices}}<p class="alert alert-info">Pon abajo el precio de cada tarifa: así, al crear o renovar una cuenta, el cobro se anota solo.</p>{{end}}
+
+    <div class="stats" role="list">
+      <div class="stat stat-good" role="listitem"><span class="stat-n">{{precio .Selected.Total}}</span><span class="stat-l">Total de {{.Selected.Label}}</span></div>
+      <div class="stat" role="listitem"><span class="stat-n">{{precio .Selected.Subs}}</span><span class="stat-l">Suscripciones</span></div>
+      <div class="stat" role="listitem"><span class="stat-n">{{precio .Selected.Sales}}</span><span class="stat-l">Ventas sueltas</span></div>
+      <div class="stat" role="listitem"><span class="stat-n">{{precio .Selected.Net}}</span><span class="stat-l">Te queda ({{precio .Selected.Collab}} a colaboradores)</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Mes</th><th class="num">Suscripciones</th><th class="num">Ventas</th><th class="num">Total</th><th class="num">Colaboradores</th><th class="num">Te queda</th></tr></thead>
+        <tbody>
+          {{range .Months}}
+          <tr{{if eq .Key $.Selected.Key}} class="on"{{end}}>
+            <td><a href="/admin/ingresos?mes={{.Key}}#movimientos">{{.Label}}</a></td>
+            <td class="num">{{precio .Subs}}</td><td class="num">{{precio .Sales}}</td><td class="num strong">{{precio .Total}}</td>
+            <td class="num muted">{{precio .Collab}}</td><td class="num">{{precio .Net}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+        <tfoot><tr><td>Últimos 12 meses</td><td class="num">{{precio .Year.Subs}}</td><td class="num">{{precio .Year.Sales}}</td><td class="num strong">{{precio .Year.Total}}</td><td class="num muted">{{precio .Year.Collab}}</td><td class="num">{{precio .Year.Net}}</td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="movimientos">
+    <div class="section-bar"><h2>Movimientos de {{.Selected.Label}}</h2></div>
+    {{if .Movements}}
+    <ul class="rows" role="list">
+      {{range .Movements}}
+      <li class="mov">
+        <span class="mov-kind mov-{{.Kind}}" aria-hidden="true">{{if eq .Kind "venta"}}<svg class="i"><use href="#i-film"/></svg>{{else}}<svg class="i"><use href="#i-euro"/></svg>{{end}}</span>
+        <div class="acc-main">
+          <div class="acc-name">{{if .Who}}{{.Who}}{{else}}Sin cuenta{{end}}</div>
+          <div class="acc-sub"><span>{{.Concept}}</span><span class="sep" aria-hidden="true">·</span><span>{{fechaHora .At}}</span></div>
+        </div>
+        <strong class="money">{{precio .Amount}}</strong>
+        {{if .PaymentID}}
+        <form method="post" action="/admin/ingresos/{{.PaymentID}}/delete" class="inline" data-confirm="¿Eliminar este cobro de Ingresos? La cuenta no cambia.">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="mes" value="{{$.Selected.Key}}">
+          <button type="submit" class="icon-btn icon-btn-danger" aria-label="Eliminar cobro" title="Eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+        </form>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="empty-state small"><p class="muted">No hay movimientos este mes.</p></div>
+    {{end}}
+  </section>
+
+  <section class="section" id="estadisticas">
+    <div class="section-bar">
+      <div>
+        <h2>Vídeos más vistos</h2>
+        <p class="muted small">Una vista es una cuenta que abre el vídeo un día (no cuentan tú ni los colaboradores en sus vídeos).</p>
+      </div>
+    </div>
+    {{if .Stats}}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Vídeo</th><th class="num">Últimos 30 días</th><th class="num">Total</th><th class="num">Personas</th></tr></thead>
+        <tbody>
+          {{range .Stats}}<tr><td><a href="/admin/videos/{{.ID}}">{{.Title}}</a></td><td class="num strong">{{.Recent}}</td><td class="num">{{.Views}}</td><td class="num">{{.People}}</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}<div class="empty-state small"><p class="muted">Aún no hay vídeos publicados.</p></div>{{end}}
+  </section>
+
+  <section class="section" id="precios">
+    <form method="post" action="/admin/ingresos/precios" class="card stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <h2 class="card-title">Precios de la suscripción</h2>
+      <p class="hint">Se anotan solos al crear o renovar una cuenta. Siempre puedes escribir otro importe en ese momento.</p>
+      <div class="price-grid">
+        {{range .Prices}}
+        <div class="field">
+          <label for="pp{{.Months}}">{{if eq .Months 1}}1 mes{{else}}{{.Months}} meses{{end}}</label>
+          <div class="input-suffix"><input id="pp{{.Months}}" name="price_{{.Months}}" type="text" inputmode="decimal" value="{{.Value}}" placeholder="—" autocomplete="off"><span>€</span></div>
+        </div>
+        {{end}}
+      </div>
+      <div><button type="submit" class="btn btn-primary">Guardar precios</button></div>
+    </form>
+  </section>
+</main>
+{{end}}

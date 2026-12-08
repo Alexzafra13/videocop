@@ -323,6 +323,29 @@ a.tag-warn:hover { color: #FFE0A8; }
 .secret { padding: 10px 14px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); font-size: 15px; letter-spacing: .06em; overflow-wrap: anywhere; }
 .code-input { font-size: 22px !important; letter-spacing: .25em; text-align: center; font-variant-numeric: tabular-nums; }
 .recovery { columns: 2; font-size: 16px; }
+.stat-link { transition: border-color .15s; }
+.stat-link:hover { border-color: rgba(37, 211, 102, .55); }
+.table-wrap { overflow-x: auto; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); -webkit-overflow-scrolling: touch; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
+.table th, .table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+.table th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tfoot td { border-top: 1px solid var(--line-2); border-bottom: 0; font-weight: 600; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table .strong { font-weight: 600; }
+.table tr.on td { background: rgba(247, 13, 125, .06); }
+.table a { text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 3px; }
+.table td:first-child { white-space: normal; min-width: 140px; }
+.mov-kind { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(37, 211, 102, .1); color: #5BE38F; }
+.mov-kind.mov-venta { background: rgba(247, 13, 125, .1); color: var(--accent-text); }
+.mov-kind .i { width: 18px; height: 18px; }
+.mov .money { flex: none; }
+.price-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.amount-input { width: 84px; flex: none; }
+@media (max-width: 720px) {
+  .price-grid { grid-template-columns: repeat(2, 1fr); }
+  .mov .acc-main { flex-basis: calc(100% - 140px); }
+}
 .auth-foot { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--muted); }
 .auth-legal { position: relative; z-index: 1; margin-top: 36px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
 .auth-legal .i { width: 14px; height: 14px; }

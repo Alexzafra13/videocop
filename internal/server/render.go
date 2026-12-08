@@ -18,6 +18,7 @@ var adminTabs = map[string]string{
 	"admin.html": "cuentas", "credentials.html": "cuentas",
 	"video_edit.html": "videos", "settings.html": "ajustes",
 	"collaborators.html": "colaboradores", "account.html": "cuenta",
+	"income.html":     "ingresos",
 	"totp_setup.html": "cuenta", "totp_codes.html": "cuenta",
 }
 

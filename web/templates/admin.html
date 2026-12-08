@@ -11,7 +11,7 @@
     <div class="stat" role="listitem"><span class="stat-n">{{.Active}}</span><span class="stat-l">Activas</span></div>
     <div class="stat{{if .SoonCount}} stat-warn{{end}}" role="listitem"><span class="stat-n">{{.SoonCount}}</span><span class="stat-l">Caducan en 7 días</span></div>
     <div class="stat" role="listitem"><span class="stat-n">{{.ExpiredCount}}</span><span class="stat-l">Caducadas</span></div>
-    <div class="stat" role="listitem"><span class="stat-n">{{len .Videos}}</span><span class="stat-l">Vídeos</span></div>
+    <a class="stat stat-good stat-link" role="listitem" href="/admin/ingresos"><span class="stat-n">{{precio .MonthIncome}}</span><span class="stat-l">Ingresos de {{.MonthName}} →</span></a>
   </div>
 
   <section id="cuentas" class="section">
@@ -51,6 +51,11 @@
                 <label class="choice-wide"><input type="radio" name="months" value="0"><span>Sin suscripción · solo compras</span></label>
               </div>
             </fieldset>
+            <div class="field">
+              <label for="nam">Importe cobrado <span class="opt-label">opcional</span></label>
+              <div class="input-suffix"><input id="nam" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Precio de la tarifa"><span>€</span></div>
+              <span class="hint">Vacío = el precio de la tarifa{{range .Prices}}{{if .Value}} · {{.Months}} m: {{.Value}} €{{end}}{{end}}. Escribe 0 si es una cortesía. Se anota en Ingresos.</span>
+            </div>
             <button type="submit" class="btn btn-primary btn-block btn-lg">Crear cuenta</button>
           </form>
         </div>
@@ -103,6 +108,15 @@
                   <button type="submit" class="menu-item">+6 meses</button>
                 </form>
               </div>
+              <form method="post" action="/admin/users/{{.ID}}/extend" class="menu-field">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <label for="ra{{.ID}}">Renovar con otro importe</label>
+                <div class="menu-field-row">
+                  <select name="months" aria-label="Duración"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select>
+                  <input id="ra{{.ID}}" type="text" name="amount" inputmode="decimal" placeholder="€" autocomplete="off" class="amount-input">
+                  <button type="submit" class="btn btn-small">Renovar</button>
+                </div>
+              </form>
               <form method="post" action="/admin/users/{{.ID}}/expiry" class="menu-field">
                 <input type="hidden" name="csrf" value="{{$.CSRF}}">
                 <label for="d{{.ID}}">Acceso hasta el</label>
@@ -228,7 +242,7 @@
         <div class="acc-main">
           <div class="acc-name">{{if .Ready}}<a href="/v/{{.ID}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
           <div class="acc-sub">
-            {{if eq .Status "ready"}}<span>{{duracion .Duration}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>
+            {{if eq .Status "ready"}}<span>{{duracion .Duration}}</span><span class="sep" aria-hidden="true">·</span><span>Publicado el {{fecha .CreatedAt}}</span>{{with index $.Views .ID}}<span class="sep" aria-hidden="true">·</span><span>{{.Views}} {{if eq .Views 1}}vista{{else}}vistas{{end}}</span>{{end}}
               {{if not (index $.DocCounts .ID)}}<a class="tag tag-warn" href="/admin/videos/{{.ID}}#consentimientos" title="Sin documentos de consentimiento">Sin consentimiento</a>{{end}}
               {{if eq .Access "buy"}}<span class="tag tag-buy">Venta · {{precio .PriceCents}}</span>{{else if eq .Access "both"}}<span class="tag tag-buy">Suscripción + venta · {{precio .PriceCents}}</span>{{end}}
             {{else if eq .Status "failed"}}<span class="tag tag-accent">Error</span> <span class="err-msg">{{.Error}}</span>
