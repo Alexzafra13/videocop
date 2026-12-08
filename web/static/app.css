@@ -831,3 +831,14 @@ html.shielded .player .shield { visibility: visible !important; }
 .icon-btn-sm { width: 30px; height: 30px; }
 .icon-btn-sm .i { width: 15px; height: 15px; }
 .sales-list form.inline { margin-left: 6px; }
+
+/* Buscador y etiquetas */
+.search { position: relative; margin: 6px 0 12px; }
+.search .i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+.search input { width: 100%; padding-left: 42px; border-radius: 999px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.tag-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
+.tag-scroll::-webkit-scrollbar { display: none; }
+.tchip { flex: none; padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--text-2, var(--muted)); background: var(--surface); border: 1px solid var(--line-2); white-space: nowrap; transition: background .15s, border-color .15s; }
+.tchip:hover { border-color: var(--line-3); color: var(--text); }
+.tchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }

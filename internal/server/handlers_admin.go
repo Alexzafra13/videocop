@@ -544,8 +544,13 @@ func (s *Server) handleEditVideoPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	all, err := s.store.ListVideos(false, false)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "video_edit.html", http.StatusOK, map[string]any{
-		"Video": v, "Collabs": opts, "Consents": docs, "ConsentKinds": consentKinds,
+		"Video": v, "Collabs": opts, "AllTags": popularTags(all, 0), "TagList": strings.Join(v.Tags, ", "), "Consents": docs, "ConsentKinds": consentKinds,
 		"Notice": editNotices[r.URL.Query().Get("ok")],
 	})
 }
@@ -604,6 +609,10 @@ func (s *Server) handleEditVideo(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := s.store.UpdateVideoMeta(v.ID, title, description); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := s.store.SetVideoTags(v.ID, parseTags(r.PostFormValue("tags"))); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

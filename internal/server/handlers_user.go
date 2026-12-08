@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"plataforma/internal/store"
 )
@@ -29,14 +30,25 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	q := r.URL.Query()
+	query := strings.TrimSpace(q.Get("q"))
+	if utf8.RuneCountInString(query) > 100 {
+		query = string([]rune(query)[:100])
+	}
+	tag := strings.ToLower(strings.TrimSpace(q.Get("tag")))
+	tags := popularTags(videos, 24)
+	total := len(videos)
+	videos = filterVideos(videos, query, tag)
 	cs, err := s.cards(u, videos)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	data := map[string]any{"Oldest": oldest, "Videos": cs}
+	filtering := query != "" || tag != ""
+	data := map[string]any{"Oldest": oldest, "Videos": cs, "Query": query, "Tag": tag, "Tags": tags,
+		"Filtering": filtering, "Total": total}
 	// En orden de novedad, el último vídeo se destaca arriba.
-	if !oldest && len(cs) > 0 {
+	if !oldest && !filtering && len(cs) > 0 {
 		data["Featured"] = cs[0]
 		data["Rest"] = cs[1:]
 	} else {

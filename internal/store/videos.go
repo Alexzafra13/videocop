@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -34,6 +35,8 @@ type Video struct {
 	PreviewStart float64 // segundo de inicio; -1 = automático
 	PreviewLen   float64 // duración en segundos; 0 = sin vista previa
 	PreviewReady bool
+
+	Tags []string // etiquetas, en minúsculas
 }
 
 // Modos de acceso a un vídeo.
@@ -76,14 +79,15 @@ func (v *Video) PreviewAt() (start, length float64) {
 	return start, length
 }
 
-const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready`
+const videoCols = `id, title, description, status, progress, duration, error, enc_key, source_name, created_at, access, price_cents, preview_start, preview_len, preview_ready, tags`
 
 func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 	var v Video
 	var created int64
 	var pready int
+	var tags string
 	err := row.Scan(&v.ID, &v.Title, &v.Description, &v.Status, &v.Progress, &v.Duration, &v.Error, &v.Key, &v.SourceName, &created,
-		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready)
+		&v.Access, &v.PriceCents, &v.PreviewStart, &v.PreviewLen, &pready, &tags)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -92,6 +96,9 @@ func scanVideo(row interface{ Scan(...any) error }) (*Video, error) {
 	}
 	v.CreatedAt = fromUnix(created)
 	v.PreviewReady = pready == 1
+	if tags != "" {
+		v.Tags = strings.Split(tags, ",")
+	}
 	return &v, nil
 }
 
@@ -186,6 +193,11 @@ func (s *Store) UpdateVideoMeta(id, title, description string) error {
 
 func (s *Store) DeleteVideo(id string) error {
 	return s.execOne(`DELETE FROM videos WHERE id = ?`, id)
+}
+
+// SetVideoTags guarda las etiquetas del vídeo (ya normalizadas).
+func (s *Store) SetVideoTags(id string, tags []string) error {
+	return s.execOne(`UPDATE videos SET tags = ? WHERE id = ?`, strings.Join(tags, ","), id)
 }
 
 // UpdateVideoSale cambia cómo se accede al vídeo y su precio.

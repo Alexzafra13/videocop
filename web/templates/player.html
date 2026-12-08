@@ -89,6 +89,7 @@
         {{if nuevo .Video.CreatedAt}}<span class="badge-new badge-inline">Nuevo</span>{{end}}
       </div>
       {{with .Video.Description}}<p class="video-desc">{{.}}</p>{{end}}
+      {{with .Video.Tags}}<div class="tag-chips">{{range .}}<a class="tchip" href="/?tag={{.}}">#{{.}}</a>{{end}}</div>{{end}}
     </section>
 
     {{if .Locked}}

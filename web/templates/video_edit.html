@@ -17,6 +17,12 @@
       <label for="d">Descripción <span class="opt-label">opcional</span></label>
       <textarea id="d" name="description" rows="5" maxlength="5000">{{.Video.Description}}</textarea>
     </div>
+    <div class="field">
+      <label for="tg">Etiquetas <span class="opt-label">opcional</span></label>
+      <input id="tg" name="tags" type="text" maxlength="600" value="{{.TagList}}" list="tag-list" autocomplete="off" placeholder="por ejemplo: pareja, exterior, lencería">
+      <datalist id="tag-list">{{range .AllTags}}<option value="{{.}}">{{end}}</datalist>
+      <span class="hint">Separadas por comas (hasta 15). Sirven para filtrar y buscar en la web.{{if .AllTags}} Ya usadas: {{range $i, $t := .AllTags}}{{if $i}}, {{end}}{{$t}}{{end}}.{{end}}</span>
+    </div>
 
     <fieldset class="field">
       <legend>Acceso</legend>

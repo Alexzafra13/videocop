@@ -90,7 +90,8 @@ CREATE TABLE IF NOT EXISTS videos (
 	price_cents  INTEGER NOT NULL DEFAULT 0,
 	preview_start REAL NOT NULL DEFAULT -1,
 	preview_len  REAL NOT NULL DEFAULT 8,
-	preview_ready INTEGER NOT NULL DEFAULT 0
+	preview_ready INTEGER NOT NULL DEFAULT 0,
+	tags         TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS videos_created ON videos(created_at);
 CREATE TABLE IF NOT EXISTS purchases (
@@ -170,6 +171,7 @@ func (s *Store) migrate() error {
 		{"videos", "preview_start", "REAL NOT NULL DEFAULT -1"},
 		{"videos", "preview_len", "REAL NOT NULL DEFAULT 8"},
 		{"videos", "preview_ready", "INTEGER NOT NULL DEFAULT 0"},
+		{"videos", "tags", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if err := s.addColumn(c[0], c[1], c[2]); err != nil {
 			return err
