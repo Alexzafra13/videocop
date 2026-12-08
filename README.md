@@ -32,9 +32,9 @@ Para que tus suscriptores entren desde fuera de casa necesitas HTTPS: lo explica
 
 **Protección del contenido**
 - Vídeo cifrado (AES-128, una clave por vídeo) que solo se entrega a sesiones con acceso vigente; al caducar, se corta en segundos.
-- Sin botón de descarga, sin menú contextual, sin «guardar imagen» al mantener pulsado, sin abrir el vídeo o la clave en otra pestaña, y freno a los programas de descarga.
+- Sin botón de descarga, sin menú contextual, sin «guardar imagen» al mantener pulsado, sin abrir el vídeo o la clave en otra pestaña, y freno a los programas de descarga (que lo hace lento, no imposible).
 - Pantalla tapada al cambiar de ventana o de app y al pulsar las teclas de captura del ordenador; página en blanco al imprimir.
-- Marca de agua doble con el usuario y un código de sesión: una que se mueve y un mosaico por toda la imagen. Se ve también en pantalla completa, incluso en iPhone.
+- Marca de agua con el teléfono del suscriptor y un código de sesión: una etiqueta discreta que aparece en sitios distintos y un mosaico casi invisible por toda la imagen. Se ve también en pantalla completa, incluso en iPhone.
 - Una sola sesión por cuenta, para que no se compartan.
 
 Ninguna web puede impedir al 100 % una captura o una grabación de pantalla del móvil. Qué se bloquea, qué no, y por qué la marca de agua es tu mejor aliada: [protección del contenido](docs/proteccion.md).

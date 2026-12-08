@@ -14,7 +14,7 @@
   <div class="stage">
     <div class="player" id="player" tabindex="-1"
          data-src="/media/{{.Video.ID}}/master.m3u8"
-         data-wm="{{.User.Username}} · {{.SessionCode}}">
+         data-wm="{{if .User.Phone}}{{telefono .User.Phone}}{{else}}{{.User.Username}}{{end}} · {{.SessionCode}}">
       <video id="video" playsinline webkit-playsinline preload="none" poster="/thumb/{{.Video.ID}}" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload noremoteplayback noplaybackrate"></video>
       <div class="wm-grid" aria-hidden="true"></div>
       <div class="wm" aria-hidden="true"></div>

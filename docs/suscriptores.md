@@ -35,7 +35,7 @@ Toca el círculo con tu inicial (arriba a la derecha) para ver hasta cuándo tie
 
 - La cuenta es personal y solo funciona en **un dispositivo a la vez**: si entras en otro, se cierra en el anterior.
 - El vídeo se pausa y se tapa si cambias de app o de ventana. Vuelve y dale a reproducir.
-- Los vídeos llevan una marca de agua con tu usuario. No se pueden descargar ni compartir.
+- Los vídeos llevan una marca de agua con **tu número de teléfono**. Son solo para ti: no los grabes ni los compartas.
 
 **Si algo falla**
 

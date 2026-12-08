@@ -34,8 +34,14 @@
   root.addEventListener("touchstart", function () { root.classList.add("touch"); }, { passive: true, once: true });
 
   // ---------- marca de agua ----------
-  // Una etiqueta que cambia de sitio cada pocos segundos y un mosaico casi invisible
-  // por toda la imagen: recortar una esquina no basta para quitarla.
+  // Lleva el teléfono del suscriptor (o su usuario si no tiene) y un código de sesión.
+  //  - Etiqueta discreta: aparece unos segundos, desaparece y vuelve en otro sitio.
+  //    Al no saber dónde saldrá, es difícil de recortar o difuminar.
+  //  - Mosaico casi invisible por toda la imagen, siempre presente.
+  var WM_ON = 7000;               // tiempo visible
+  var WM_OFF_MIN = 18000, WM_OFF_MAX = 35000; // tiempo oculta
+  var wmShown = false, wmShownAt = 0;
+
   function fillGrid() {
     wmGrid.textContent = "";
     for (var i = 0; i < 48; i++) {
@@ -44,14 +50,24 @@
       wmGrid.appendChild(s);
     }
   }
-  function moveWatermark() {
-    wm.style.left = (4 + Math.random() * 60) + "%";
+  function placeWatermark() {
+    wm.style.left = (4 + Math.random() * 56) + "%";
     wm.style.top = (6 + Math.random() * 74) + "%";
+  }
+  function showWatermark() {
+    placeWatermark();
+    wmShown = true; wmShownAt = Date.now();
+    wm.classList.remove("wm-hide");
+    setTimeout(hideWatermark, WM_ON);
+  }
+  function hideWatermark() {
+    wmShown = false;
+    wm.classList.add("wm-hide");
+    setTimeout(showWatermark, WM_OFF_MIN + Math.random() * (WM_OFF_MAX - WM_OFF_MIN));
   }
   wm.textContent = wmText;
   fillGrid();
-  moveWatermark();
-  setInterval(moveWatermark, 8000);
+  showWatermark();
 
   // Si alguien borra u oculta la marca de agua con las herramientas del navegador, se pausa el vídeo.
   function wmBroken() {
@@ -59,21 +75,42 @@
     if (document.documentElement.classList.contains("shielded")) return false;
     if (!root.contains(wm) || !root.contains(wmGrid) || wm.textContent !== wmText || wmGrid.childNodes.length < 48) return true;
     var a = getComputedStyle(wm), b = getComputedStyle(wmGrid);
-    return a.display === "none" || a.visibility === "hidden" || parseFloat(a.opacity) < 0.1 ||
-      b.display === "none" || b.visibility === "hidden" || parseFloat(b.opacity) < 0.03;
+    if (a.display === "none" || a.visibility === "hidden" || b.display === "none" || b.visibility === "hidden" ||
+        parseFloat(b.opacity) < 0.03 || parseFloat(a.fontSize) < 9 || parseFloat(b.fontSize) < 9) return true;
+    // La etiqueta solo tiene que verse cuando le toca (tras el fundido de entrada).
+    return wmShown && Date.now() - wmShownAt > 1200 && parseFloat(a.opacity) < 0.1;
+  }
+  var wmObserver = null;
+  var tamperMsg = "La marca de agua se ha modificado. Desactiva las extensiones o herramientas que cambian la página y recarga.";
+  function repairWatermark() {
+    if (!wmBroken()) {
+      if (errBox.textContent === tamperMsg && !errBox.hidden) errBox.hidden = true;
+      return;
+    }
+    video.pause();
+    // Sin observar mientras se repara: si no, los propios cambios dispararían otra reparación.
+    if (wmObserver) wmObserver.disconnect();
+    if (!root.contains(wm)) root.appendChild(wm);
+    if (!root.contains(wmGrid)) root.appendChild(wmGrid);
+    wm.className = wmShown ? "wm" : "wm wm-hide"; wm.removeAttribute("style"); wm.textContent = wmText;
+    wmGrid.className = "wm-grid"; wmGrid.removeAttribute("style");
+    if (wmGrid.childNodes.length < 48) fillGrid();
+    placeWatermark();
+    // Si sigue rota (por una regla CSS añadida desde fuera), el vídeo queda bloqueado.
+    if (wmBroken() && errBox.textContent !== tamperMsg) { errBox.textContent = tamperMsg; errBox.hidden = false; }
+    if (wmObserver) { wmObserver.takeRecords(); observeWatermark(); }
+  }
+  function observeWatermark() {
+    wmObserver.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
   }
   if (window.MutationObserver) {
-    new MutationObserver(function () {
-      if (!wmBroken()) return;
-      video.pause();
-      if (!root.contains(wm)) root.appendChild(wm);
-      if (!root.contains(wmGrid)) root.appendChild(wmGrid);
-      wm.className = "wm"; wm.removeAttribute("style"); wm.textContent = wmText;
-      wmGrid.className = "wm-grid"; wmGrid.removeAttribute("style");
-      if (wmGrid.childNodes.length < 48) fillGrid();
-      moveWatermark();
-    }).observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+    wmObserver = new MutationObserver(repairWatermark);
+    observeWatermark();
   }
+  // También cada 2 s: detecta reglas CSS añadidas desde las herramientas, que no cambian el reproductor.
+  setInterval(repairWatermark, 2000);
+  // No deja reproducir con la marca de agua rota.
+  video.addEventListener("play", function () { if (wmBroken()) { video.pause(); repairWatermark(); } });
 
   // ---------- carga del vídeo ----------
   function showError(msg) {

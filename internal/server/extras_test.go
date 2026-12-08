@@ -150,3 +150,16 @@ func TestAppManifest(t *testing.T) {
 		t.Fatalf("icono: %d", res.StatusCode)
 	}
 }
+
+func TestWatermarkShowsPhone(t *testing.T) {
+	e := newEnv(t)
+	e.readyVideo("0123456789abcdef")
+	u, _ := e.st.CreateUser("lucas", "clave-lucas-1", false, e.now.AddDate(0, 1, 0))
+	e.st.SetPhone(u.ID, "34611222333")
+	c := e.client()
+	e.login(c, "lucas", "clave-lucas-1")
+	_, body := e.get(c, "/v/0123456789abcdef")
+	if !strings.Contains(body, `data-wm="&#43;34 611 222 333 · `) {
+		t.Fatal("la marca de agua debería llevar el teléfono completo del suscriptor")
+	}
+}

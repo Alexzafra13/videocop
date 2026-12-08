@@ -360,10 +360,11 @@ html.no-scroll .stage { position: relative; z-index: 200; }
 .wm {
   position: absolute; left: 60%; top: 16%; z-index: 4;
   font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .3); letter-spacing: .02em;
-  white-space: nowrap; pointer-events: none; mix-blend-mode: normal;
-  transition: left 1.6s var(--ease), top 1.6s var(--ease);
+  white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+  transition: opacity .8s ease;
   text-shadow: 0 0 3px rgba(0, 0, 0, .45);
 }
+.wm.wm-hide { opacity: 0; }
 .player:fullscreen .wm, .player.pseudo-fs .wm { font-size: 16px; }
 .wm-grid {
   position: absolute; inset: -40%; z-index: 3; pointer-events: none; overflow: hidden;

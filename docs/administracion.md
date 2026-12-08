@@ -33,7 +33,7 @@ Si lo dejas vacío, los botones no aparecen. El **mensaje en la pantalla de entr
 1. **Nueva cuenta**.
 2. Usuario (3 a 32 caracteres: letras, números, punto, guion o guion bajo). No distingue mayúsculas.
 3. La contraseña se genera sola, sin caracteres que se confundan. Puedes cambiarla.
-4. **WhatsApp** (opcional): si lo pones, los botones de envío y de aviso abren directamente su chat.
+4. **WhatsApp** (opcional): si lo pones, los botones de envío y de aviso abren directamente su chat, y **su número completo aparece en la marca de agua** de los vídeos que vea (si no, aparece su usuario).
 5. Elige 1, 3, 6 o 12 meses y **Crear cuenta**.
 
 Aparecen los datos de acceso. Pulsa **Enviar por WhatsApp**: se abre WhatsApp con un mensaje con la web, el usuario, la contraseña, la fecha de fin y el consejo de instalarla en el móvil. Si la cuenta no tiene WhatsApp guardado, eliges tú a quién enviárselo. También puedes **Copiar** y pegarlo donde quieras.
